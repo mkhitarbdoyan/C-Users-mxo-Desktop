@@ -1,8 +1,10 @@
 import {
   PrismaClient,
   type Difficulty,
+  type ItemType,
   type NursingSystem,
   type TopicCategory,
+  type Prisma,
 } from '@prisma/client';
 
 const prisma = new PrismaClient();
@@ -11,9 +13,11 @@ type SeedQuestion = {
   id: string;
   system: NursingSystem;
   category: TopicCategory;
+  itemType?: ItemType;
   stem: string;
-  choices: [string, string, string, string];
-  correctIndex: number;
+  choices: Prisma.InputJsonValue;
+  correctIndex?: number | null;
+  correctAnswer?: Prisma.InputJsonValue | null;
   rationale: string;
   imageUrl?: string | null;
   difficulty: Difficulty;
@@ -239,6 +243,122 @@ const QUESTIONS: SeedQuestion[] = [
       'Suspected acute stroke is time-critical. Establish last known well time and activate stroke protocol for imaging and possible reperfusion. Oral intake risks aspiration with aphasia/weakness; early ambulation and empiric aspirin before assessment are unsafe.',
     difficulty: 'hard',
   },
+  // —— Next Gen NCLEX–style samples ——
+  {
+    id: 'q-ngn-sata-01',
+    system: 'med_surg',
+    category: 'cardiac',
+    itemType: 'sata',
+    stem: 'A client with acute decompensated heart failure is receiving IV furosemide. Select all findings the nurse should report to the provider immediately.',
+    choices: [
+      'Serum potassium 2.8 mEq/L',
+      'Urine output 45 mL/hr',
+      'New confusion and SpO₂ 86% on room air',
+      'Mild thirst after diuresis',
+      'Crackles reduced from prior assessment',
+    ],
+    correctIndex: null,
+    correctAnswer: { type: 'sata', indices: [0, 2] },
+    rationale:
+      'Critical hypokalemia and worsening gas exchange/mental status require immediate reporting. Expected diuresis and improved crackles are therapeutic responses; mild thirst alone is less urgent.',
+    difficulty: 'medium',
+  },
+  {
+    id: 'q-ngn-ord-01',
+    system: 'fundamentals',
+    category: 'fundamentals',
+    itemType: 'ordered_response',
+    stem: 'Place the steps for doffing PPE after leaving a contact-precaution room in the correct order (first to last).',
+    choices: [
+      'Remove gloves',
+      'Remove gown',
+      'Perform hand hygiene',
+      'Exit the room',
+    ],
+    correctIndex: null,
+    correctAnswer: { type: 'ordered', order: [0, 1, 3, 2] },
+    rationale:
+      'Gloves are most contaminated and come off first, then gown; exit the room and complete hand hygiene. Facility protocols may vary slightly; prioritize removing the most contaminated items before leaving the care area.',
+    difficulty: 'easy',
+  },
+  {
+    id: 'q-ngn-bow-01',
+    system: 'med_surg',
+    category: 'respiratory',
+    itemType: 'bow_tie',
+    stem: 'A postoperative client suddenly develops dyspnea, pleuritic chest pain, and SpO₂ 88%. Complete the bow-tie: actions to take, the likely condition, and parameters to monitor.',
+    choices: {
+      actions: [
+        'Place in high Fowler and apply oxygen',
+        'Encourage incentive spirometry only',
+        'Notify rapid response / provider',
+        'Start oral fluids immediately',
+      ],
+      condition: [
+        'Atelectasis from shallow breathing',
+        'Pulmonary embolism',
+        'Expected postoperative pain',
+      ],
+      parameters: [
+        'SpO₂ and respiratory effort',
+        'Appetite and bowel sounds',
+        'Heart rate and blood pressure',
+        'Wound dressing dryness only',
+      ],
+    },
+    correctIndex: null,
+    correctAnswer: {
+      type: 'bow_tie',
+      actions: [0, 2],
+      condition: 1,
+      parameters: [0, 2],
+    },
+    rationale:
+      'Acute dyspnea with desaturation after surgery suggests PE until proven otherwise. Prioritize oxygenation/positioning and calling for help; monitor oxygenation and hemodynamics.',
+    difficulty: 'hard',
+  },
+  {
+    id: 'q-ngn-matrix-01',
+    system: 'pharmacology',
+    category: 'pharmacology',
+    itemType: 'matrix',
+    stem: 'For a client starting warfarin after DVT, specify whether each teaching point is Indicated, Contraindicated, or Nonessential.',
+    choices: {
+      rows: [
+        'Use a soft toothbrush and report unusual bleeding',
+        'Stop warfarin when leg swelling resolves',
+        'Keep vitamin K intake consistent week to week',
+        'Double the next dose if one evening dose is missed',
+      ],
+      columns: ['Indicated', 'Contraindicated', 'Nonessential'],
+    },
+    correctIndex: null,
+    correctAnswer: {
+      type: 'matrix',
+      cells: { '0': 0, '1': 1, '2': 0, '3': 1 },
+    },
+    rationale:
+      'Bleeding precautions and consistent vitamin K are indicated. Stopping early or doubling doses is contraindicated.',
+    difficulty: 'medium',
+  },
+  {
+    id: 'q-ngn-cloze-01',
+    system: 'maternity',
+    category: 'maternity',
+    itemType: 'cloze',
+    stem: 'A laboring client has recurrent late decelerations. The nurse should first reposition the client to the [[blank]] side and apply [[blank]].',
+    choices: {
+      blanks: [
+        { options: ['right lateral', 'left lateral', 'prone'] },
+        { options: ['oxygen', 'fundal pressure', 'an ice pack'] },
+      ],
+    },
+    correctIndex: null,
+    correctAnswer: { type: 'cloze', indices: [1, 0] },
+    rationale:
+      'Left lateral positioning improves uteroplacental perfusion; supplemental oxygen supports fetal oxygenation during intrauterine resuscitation.',
+    difficulty: 'medium',
+  },
 ];
 
 const FLASHCARDS: SeedFlashcard[] = [
@@ -344,29 +464,23 @@ const FLASHCARDS: SeedFlashcard[] = [
 
 async function main() {
   for (const q of QUESTIONS) {
+    const itemType = q.itemType ?? 'multiple_choice';
+    const payload = {
+      system: q.system,
+      category: q.category,
+      itemType,
+      stem: q.stem,
+      choices: q.choices,
+      correctIndex: itemType === 'multiple_choice' ? (q.correctIndex ?? 0) : null,
+      correctAnswer: q.correctAnswer ?? null,
+      rationale: q.rationale,
+      imageUrl: q.imageUrl ?? null,
+      difficulty: q.difficulty,
+    };
     await prisma.question.upsert({
       where: { id: q.id },
-      create: {
-        id: q.id,
-        system: q.system,
-        category: q.category,
-        stem: q.stem,
-        choices: q.choices,
-        correctIndex: q.correctIndex,
-        rationale: q.rationale,
-        imageUrl: q.imageUrl ?? null,
-        difficulty: q.difficulty,
-      },
-      update: {
-        system: q.system,
-        category: q.category,
-        stem: q.stem,
-        choices: q.choices,
-        correctIndex: q.correctIndex,
-        rationale: q.rationale,
-        imageUrl: q.imageUrl ?? null,
-        difficulty: q.difficulty,
-      },
+      create: { id: q.id, ...payload },
+      update: payload,
     });
   }
 

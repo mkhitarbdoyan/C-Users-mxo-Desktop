@@ -57,7 +57,7 @@ Health: [http://localhost:4000/health](http://localhost:4000/health)
 | `GET` | `/api/flashcards` | No | Flashcards (`?system=&difficulty=`) |
 | `GET` | `/api/reviews/due` | Yes | Spaced-repetition due items |
 | `POST` | `/api/reviews/:itemType/:itemId` | Yes | Record SM-2 review |
-| `POST` | `/api/exams/start` | Yes | Start timed exam (optional `categories` / `difficulties` / `systems`) |
+| `POST` | `/api/exams/start` | Yes | Start timed exam (`mode: standard\|cat`, optional filters / CAT min-max) |
 | `GET` | `/api/exams/:id` | Yes | Exam state |
 | `POST` | `/api/exams/:id/answers` | Yes | Submit answer |
 | `POST` | `/api/exams/:id/flag` | Yes | Flag / unflag |

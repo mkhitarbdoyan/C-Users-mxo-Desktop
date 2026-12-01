@@ -76,6 +76,9 @@ Copy `.env.example` → `.env` and point `EXPO_PUBLIC_API_URL` at the Express se
 ## Exam mode
 
 - **Exam** tab (also linked from Home): timed sessions, flagging, review before submit, score report
+- **Standard** exams: fixed question sets (includes Next Gen items from the bank when present)
+- **CAT** exams: adaptive difficulty, sequential items, readiness label (`on_track` / `borderline` / `needs_improvement`)
+- **Next Gen formats**: SATA, ordered response, bow-tie, matrix, cloze (partial credit scoring)
 - After each answer, the app requests an AI explanation (`POST /api/exams/:id/explain`, Gemini when `GEMINI_API_KEY` is set)
 
 ## Profile
@@ -95,6 +98,8 @@ Copy `.env.example` → `.env` and point `EXPO_PUBLIC_API_URL` at the Express se
 | Backend email auth + JWT | Ready |
 | Google OAuth (browser session) | Ready (needs Google Cloud credentials) |
 | Exam mode (timed + AI explain) | Ready |
+| CAT adaptive exams | Ready |
+| Next Gen item types (SATA, ordered, bow-tie, matrix, cloze) | Ready |
 | Native Google Sign-In SDK | Optional via `POST /api/auth/google/id-token` (not wired in UI) |
 
 ## Typecheck

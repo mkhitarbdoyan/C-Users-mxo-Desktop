@@ -73,7 +73,11 @@ export default function ExamReviewScreen() {
           const tags: string[] = [];
           if (unanswered.has(item.questionId)) tags.push('Unanswered');
           if (flagged.has(item.questionId)) tags.push('Flagged');
-          if (item.selectedIndex !== null) tags.push(`Chose ${String.fromCharCode(65 + item.selectedIndex)}`);
+          if (item.selectedIndex !== null) {
+            tags.push(`Chose ${String.fromCharCode(65 + item.selectedIndex)}`);
+          } else if (item.answeredAt) {
+            tags.push('Answered (NGN)');
+          }
           return (
             <Pressable
               key={item.questionId}

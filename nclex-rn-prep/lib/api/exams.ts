@@ -1,19 +1,23 @@
 import { apiRequest } from '@/lib/api/client';
-import type { Question } from '@/types';
+import type { ExamMode, ExamQuestion, ReadinessLabel } from '@/types';
 
 export type ExamItemView = {
   orderIndex: number;
   questionId: string;
   selectedIndex: number | null;
+  responseJson?: unknown;
+  scoreFraction?: number;
   flagged: boolean;
   answeredAt: string | null;
   aiExplanation: string | null;
-  question: Question & { difficulty?: string; imageUrl?: string | null };
+  correct?: boolean;
+  question: ExamQuestion;
 };
 
 export type ExamSessionView = {
   id: string;
   status: string;
+  mode: ExamMode;
   questionCount: number;
   durationSec: number;
   startedAt: string;
@@ -22,6 +26,11 @@ export type ExamSessionView = {
   remainingSec: number;
   scoreCorrect: number | null;
   scoreTotal: number | null;
+  scorePoints?: number | null;
+  abilityEstimate?: number | null;
+  readinessLabel?: ReadinessLabel | null;
+  catMinItems?: number | null;
+  catMaxItems?: number | null;
   items: ExamItemView[];
   review: { unanswered: string[]; flagged: string[] };
 };
@@ -29,24 +38,32 @@ export type ExamSessionView = {
 export type ExamReport = {
   examId: string;
   status: string;
+  mode: ExamMode;
   submittedAt: string;
   scoreCorrect: number;
   scoreTotal: number;
+  scorePoints?: number;
   percent: number;
+  abilityEstimate?: number | null;
+  readinessLabel?: ReadinessLabel | null;
   unansweredCount: number;
   flaggedCount: number;
-  bySystem: Record<string, { correct: number; total: number }>;
+  bySystem: Record<string, { correct: number; total: number; points?: number }>;
   items: Array<
     ExamItemView & {
-      correctIndex: number;
+      correctIndex?: number | null;
+      correctAnswer?: unknown;
       correct: boolean;
     }
   >;
 };
 
 export function startExam(input?: {
+  mode?: ExamMode;
   questionCount?: number;
   durationMinutes?: number;
+  catMinItems?: number;
+  catMaxItems?: number;
   categories?: string[];
   systems?: string[];
   difficulties?: string[];
@@ -63,12 +80,21 @@ export function getExam(examId: string) {
 
 export function submitExamAnswer(
   examId: string,
-  body: { questionId: string; selectedIndex: number; flagged?: boolean }
+  body: {
+    questionId: string;
+    selectedIndex?: number;
+    response?: unknown;
+    flagged?: boolean;
+  }
 ) {
-  return apiRequest<{ questionId: string; selectedIndex: number; flagged: boolean }>(
-    `/api/exams/${examId}/answers`,
-    { method: 'POST', body }
-  );
+  return apiRequest<{
+    questionId: string;
+    selectedIndex: number | null;
+    responseJson?: unknown;
+    flagged: boolean;
+    catComplete?: boolean;
+    exam?: ExamSessionView;
+  }>(`/api/exams/${examId}/answers`, { method: 'POST', body });
 }
 
 export function setExamFlag(examId: string, body: { questionId: string; flagged: boolean }) {

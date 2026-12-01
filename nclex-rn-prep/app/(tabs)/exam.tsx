@@ -25,19 +25,43 @@ export default function ExamLobbyScreen() {
   const [categories, setCategories] = useState<TopicCategory[]>([]);
   const [difficulties, setDifficulties] = useState<Difficulty[]>([]);
 
-  const onStart = async (questionCount: number, durationMinutes: number) => {
+  const filters = {
+    categories: categories.length ? categories : undefined,
+    difficulties: difficulties.length ? difficulties : undefined,
+  };
+
+  const onStartStandard = async (questionCount: number, durationMinutes: number) => {
     setError(null);
     setBusy(true);
     try {
       const exam = await startExam({
+        mode: 'standard',
         questionCount,
         durationMinutes,
-        categories: categories.length ? categories : undefined,
-        difficulties: difficulties.length ? difficulties : undefined,
+        ...filters,
       });
       router.push(`/exam/${exam.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start exam');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onStartCat = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const exam = await startExam({
+        mode: 'cat',
+        durationMinutes: 30,
+        catMinItems: 5,
+        catMaxItems: 10,
+        ...filters,
+      });
+      router.push(`/exam/${exam.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start CAT exam');
     } finally {
       setBusy(false);
     }
@@ -50,15 +74,15 @@ export default function ExamLobbyScreen() {
     >
       <Text style={[styles.title, { color: colors.navy }]}>Exam mode</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-        Timed NCLEX-style practice with flagging, review before submit, a score report, and AI
-        explanations after each answer.
+        Timed practice with flagging, review, score reports, AI explanations, Next Gen item types,
+        and an adaptive CAT simulator.
       </Text>
 
       <SurfaceCard style={{ gap: spacing.md }}>
         <Text style={[styles.cardTitle, { color: colors.navy }]}>Question filters</Text>
         <Text style={[styles.body, { color: colors.textSecondary }]}>
           Optionally narrow the bank by clinical topic and difficulty before starting. Leave on All
-          for a mixed set.
+          for a mixed set (includes Next Gen items when present).
         </Text>
         <FilterChipRow
           label="Category"
@@ -77,24 +101,38 @@ export default function ExamLobbyScreen() {
       <SurfaceCard style={{ gap: spacing.sm }}>
         <Text style={[styles.cardTitle, { color: colors.navy }]}>How it works</Text>
         <Text style={[styles.body, { color: colors.textSecondary }]}>
-          Questions are drawn from the backend bank (filtered if you selected chips). The timer runs
-          for the whole session. Flag items to revisit, review unanswered or flagged questions, then
-          submit for your score.
+          Standard exams use a fixed set with review before submit. CAT mode adapts difficulty after
+          each answer and may stop early with an on-track / needs-improvement readiness signal. Next
+          Gen formats include SATA, ordered response, bow-tie, matrix, and cloze.
         </Text>
       </SurfaceCard>
 
       <SurfaceCard style={{ gap: spacing.md }}>
-        <Text style={[styles.cardTitle, { color: colors.navy }]}>Start an exam</Text>
+        <Text style={[styles.cardTitle, { color: colors.navy }]}>Start a standard exam</Text>
         <PrimaryButton
           label={busy ? 'Starting…' : 'Quick exam — 10 Q · 20 min'}
           disabled={busy}
-          onPress={() => onStart(10, 20)}
+          onPress={() => onStartStandard(10, 20)}
         />
         <PrimaryButton
           label={busy ? 'Starting…' : 'Longer exam — 12 Q · 30 min'}
           variant="secondary"
           disabled={busy}
-          onPress={() => onStart(12, 30)}
+          onPress={() => onStartStandard(12, 30)}
+        />
+      </SurfaceCard>
+
+      <SurfaceCard style={{ gap: spacing.md }}>
+        <Text style={[styles.cardTitle, { color: colors.navy }]}>Computer adaptive (CAT)</Text>
+        <Text style={[styles.body, { color: colors.textSecondary }]}>
+          Starts with a medium item, then selects easier or harder questions based on your
+          performance. Stops between 5 and 10 items when the estimate is confident (or at the max).
+        </Text>
+        <PrimaryButton
+          label={busy ? 'Starting…' : 'Start CAT — adaptive · up to 10 Q'}
+          variant="secondary"
+          disabled={busy}
+          onPress={onStartCat}
         />
         {busy ? <ActivityIndicator color={colors.tint} /> : null}
         {error ? <Text style={[styles.error, { color: colors.error }]}>{error}</Text> : null}

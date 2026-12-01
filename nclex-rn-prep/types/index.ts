@@ -19,6 +19,20 @@ export type TopicCategory =
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
+/** Next Gen + classic item formats used by the exam API. */
+export type ItemType =
+  | 'multiple_choice'
+  | 'sata'
+  | 'ordered_response'
+  | 'bow_tie'
+  | 'matrix'
+  | 'cloze';
+
+export type ExamMode = 'standard' | 'cat';
+
+export type ReadinessLabel = 'on_track' | 'borderline' | 'needs_improvement';
+
+/** Embedded offline practice items remain classic 4-option MCQ. */
 export type Question = {
   id: string;
   system: NursingSystem;
@@ -30,6 +44,21 @@ export type Question = {
   correctIndex: 0 | 1 | 2 | 3;
   rationale: string;
   /** Optional clinical image (shown mid-exam; key still blinded). */
+  imageUrl?: string | null;
+};
+
+/** API / exam-bank question (MCQ or NGN). */
+export type ExamQuestion = {
+  id: string;
+  system: NursingSystem;
+  category?: TopicCategory | null;
+  itemType: ItemType;
+  difficulty?: Difficulty;
+  stem: string;
+  choices: unknown;
+  correctIndex?: number | null;
+  correctAnswer?: unknown;
+  rationale?: string;
   imageUrl?: string | null;
 };
 

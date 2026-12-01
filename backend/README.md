@@ -46,7 +46,7 @@ Health: [http://localhost:4000/health](http://localhost:4000/health)
 | `POST` | `/api/auth/login` | No | Login → JWT |
 | `GET` | `/api/auth/google` | No | Start Google OAuth (`redirect_uri` required) → `{ authorizationUrl }` |
 | `GET` | `/api/auth/google/callback` | No | Google redirect; exchanges code, upserts user, redirects with `?token=` |
-| `POST` | `/api/auth/google/id-token` | No | Exchange Google ID token → JWT (native SDK path) |
+| `POST` | `/api/auth/google/id-token` | No | Exchange Google ID token → JWT (native Sign-In; body `{ idToken }`) |
 | `POST` | `/api/auth/session` | No | Hydrate `{ token, user }` from a JWT (post deep-link) |
 | `GET` | `/api/users/me` | Yes | Current user |
 | `PATCH` | `/api/users/me` | Yes | Update profile |
@@ -76,10 +76,19 @@ Singular keys (`category`, `difficulty`, `system`) also work.
 
 ## Google OAuth
 
+### Browser / Expo Go (authorization code)
+
 1. Create an OAuth **Web** client in Google Cloud Console.
 2. Set authorized redirect URI to `GOOGLE_REDIRECT_URI` (default `http://localhost:4000/api/auth/google/callback`).
 3. Put `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` in `.env`.
 4. Mobile opens `GET /api/auth/google?redirect_uri=nclexrnprep://auth/google`, completes Google consent, then receives `redirect_uri?token=<JWT>`.
+
+### Native Sign-In (ID token)
+
+1. Same **Web** client ID goes in API `GOOGLE_CLIENT_ID` and app `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (required for `idToken`).
+2. Create iOS / Android OAuth clients for the app bundle/package (`com.nclexrnprep.app`) and optionally set `GOOGLE_IOS_CLIENT_ID` / `GOOGLE_ANDROID_CLIENT_ID` so those audiences are accepted.
+3. App calls native Google Sign-In, then `POST /api/auth/google/id-token` with `{ "idToken": "..." }` → `{ token, user }`.
+4. Native path does **not** require `GOOGLE_CLIENT_SECRET` (browser OAuth still does).
 
 ## Gemini
 

@@ -5,8 +5,7 @@ import type { AuthenticatedRequest, AuthTokenPayload } from '../types/auth';
 
 /**
  * Requires `Authorization: Bearer <token>`.
- * Verifies JWT with JWT_SECRET and attaches `req.auth`.
- * Stub-friendly: returns 401 JSON errors; no DB lookup yet.
+ * Verifies JWT with JWT_SECRET and attaches `req.auth` (`sub`, `email`).
  */
 export function requireAuth(
   req: AuthenticatedRequest,

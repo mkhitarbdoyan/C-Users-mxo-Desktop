@@ -24,7 +24,11 @@ type OAuthStatePayload = {
 const GOOGLE_AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
 const GOOGLE_TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const GOOGLE_USERINFO_URL = 'https://openidconnect.googleapis.com/v1/userinfo';
-const GOOGLE_TOKENINFO_URL = 'https://oauth2.googleapis.com/tokeninfo';
+const DEFAULT_GOOGLE_TOKENINFO_URL = 'https://oauth2.googleapis.com/tokeninfo';
+
+export function getGoogleTokenInfoUrl(): string {
+  return process.env.GOOGLE_TOKENINFO_BASE_URL?.trim() || DEFAULT_GOOGLE_TOKENINFO_URL;
+}
 
 export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
   const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
@@ -36,6 +40,27 @@ export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
 
   if (!clientId || !clientSecret) return null;
   return { clientId, clientSecret, callbackUrl };
+}
+
+/**
+ * Audiences accepted for native Google ID tokens.
+ * Include the Web client ID (required for `webClientId` / idToken) plus optional iOS/Android clients.
+ */
+export function getGoogleIdTokenAudiences(): string[] {
+  const audiences = new Set<string>();
+  const add = (value?: string | null) => {
+    const trimmed = value?.trim();
+    if (trimmed) audiences.add(trimmed);
+  };
+
+  add(process.env.GOOGLE_CLIENT_ID);
+  add(process.env.GOOGLE_WEB_CLIENT_ID);
+  add(process.env.GOOGLE_IOS_CLIENT_ID);
+  add(process.env.GOOGLE_ANDROID_CLIENT_ID);
+  for (const part of (process.env.GOOGLE_ID_TOKEN_AUDIENCES || '').split(',')) {
+    add(part);
+  }
+  return [...audiences];
 }
 
 /** Deep-link / app redirect URIs allowed after a successful Google login. */
@@ -145,9 +170,17 @@ export async function fetchGoogleUserProfile(accessToken: string): Promise<Googl
 /** Verify a Google ID token (e.g. from a native SDK) via Google's tokeninfo endpoint. */
 export async function verifyGoogleIdToken(
   idToken: string,
-  expectedClientId: string
+  expectedAudiences: string | string[]
 ): Promise<GoogleUserProfile> {
-  const url = `${GOOGLE_TOKENINFO_URL}?id_token=${encodeURIComponent(idToken)}`;
+  const allowed = (Array.isArray(expectedAudiences) ? expectedAudiences : [expectedAudiences])
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (allowed.length === 0) {
+    throw new Error('No Google ID token audiences configured');
+  }
+
+  const base = getGoogleTokenInfoUrl().replace(/\/$/, '');
+  const url = `${base}?id_token=${encodeURIComponent(idToken)}`;
   const response = await fetch(url, { headers: { Accept: 'application/json' } });
   const data = (await response.json()) as {
     sub?: string;
@@ -162,7 +195,7 @@ export async function verifyGoogleIdToken(
   if (!response.ok || !data.sub || !data.email) {
     throw new Error(data.error_description || data.error || 'Invalid Google ID token');
   }
-  if (data.aud !== expectedClientId) {
+  if (!data.aud || !allowed.includes(data.aud)) {
     throw new Error('Google ID token audience mismatch');
   }
 

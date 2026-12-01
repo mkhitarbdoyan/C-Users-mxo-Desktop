@@ -21,7 +21,7 @@ import { radii, spacing, typography } from '@/constants/theme';
 export default function RegisterScreen() {
   const scheme = useColorScheme();
   const colors = Colors[scheme];
-  const { ready, session, register } = useAuth();
+  const { ready, session, register, signInWithGoogle } = useAuth();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -33,16 +33,20 @@ export default function RegisterScreen() {
     return <Redirect href="/(tabs)" />;
   }
 
-  const onSubmit = async () => {
+  const run = async (action: () => Promise<void>) => {
     setError(null);
     setBusy(true);
     try {
-      await register({ name, email, password });
+      await action();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong');
     } finally {
       setBusy(false);
     }
+  };
+
+  const onSubmit = async () => {
+    await run(() => register({ name, email, password }));
   };
 
   return (
@@ -59,7 +63,8 @@ export default function RegisterScreen() {
           <Text style={[styles.brand, { color: colors.tint }]}>NCLEX RN Prep</Text>
           <Text style={[styles.title, { color: colors.navy }]}>Create your account</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Local registration only — a study profile is created automatically.
+            Create an account with email or continue with Google. A study profile is created
+            automatically.
           </Text>
 
           <Field label="Name" value={name} onChangeText={setName} colors={colors} autoComplete="name" />
@@ -87,6 +92,12 @@ export default function RegisterScreen() {
             label={busy ? 'Creating…' : 'Create account'}
             disabled={busy || !name.trim() || !email.trim() || password.length < 6}
             onPress={onSubmit}
+          />
+          <PrimaryButton
+            label="Continue with Google"
+            variant="secondary"
+            disabled={busy}
+            onPress={() => run(() => signInWithGoogle())}
           />
 
           <Text style={[styles.footer, { color: colors.textSecondary }]}>

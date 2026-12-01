@@ -59,7 +59,7 @@ export default function LoginScreen() {
           <Text style={[styles.brand, { color: colors.tint }]}>NCLEX RN Prep</Text>
           <Text style={[styles.title, { color: colors.navy }]}>Welcome back</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-            Sign in locally to continue studying. Sessions stay on this device.
+            Sign in with email or Google to continue studying.
           </Text>
 
           <Field

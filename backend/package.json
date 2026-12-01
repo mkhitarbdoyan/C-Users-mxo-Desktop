@@ -13,7 +13,8 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
-    "db:setup": "prisma migrate dev --name init && tsx prisma/seed.ts"
+    "db:setup": "prisma migrate dev --name init && tsx prisma/seed.ts",
+    "test:e2e:cat-ngn": "node scripts/e2e-cat-ngn.mjs"
   },
   "engines": {
     "node": ">=20"

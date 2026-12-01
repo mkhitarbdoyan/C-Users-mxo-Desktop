@@ -49,6 +49,25 @@ enum ExamStatus {
   expired
 }
 
+/** Standard fixed-length exam vs computer-adaptive (CAT) mode. */
+enum ExamMode {
+  standard
+  cat
+}
+
+/**
+ * Item format. `multiple_choice` is classic 1-of-4.
+ * Other values are Next Gen NCLEX-inspired formats scored via `correctAnswer` JSON.
+ */
+enum ItemType {
+  multiple_choice
+  sata
+  ordered_response
+  bow_tie
+  matrix
+  cloze
+}
+
 model User {
   id                   String        @id @default(uuid())
   email                String        @unique
@@ -74,9 +93,27 @@ model Question {
   system       NursingSystem
   /** Clinical topic for filtering (cardiac, respiratory, neuro, …). */
   category     TopicCategory  @default(fundamentals)
+  itemType     ItemType       @default(multiple_choice)
   stem         String
+  /**
+   * Prompt options. Shape depends on itemType:
+   * - multiple_choice / sata / ordered_response: string[]
+   * - bow_tie: { actions: string[]; condition: string[]; parameters: string[] }
+   * - matrix: { rows: string[]; columns: string[] }
+   * - cloze: { blanks: { options: string[] }[] }
+   */
   choices      Json
-  correctIndex Int
+  /** Classic MCQ key (0–3). Null for NGN item types that use `correctAnswer`. */
+  correctIndex Int?
+  /**
+   * NGN key payload, e.g.
+   * { type: 'sata', indices: [0,2] }
+   * { type: 'ordered', order: [1,0,2,3] }
+   * { type: 'bow_tie', actions: [0,2], condition: 1, parameters: [0,3] }
+   * { type: 'matrix', cells: { "0": 1, "1": 0 } }
+   * { type: 'cloze', indices: [1, 0] }
+   */
+  correctAnswer Json?
   rationale    String
   /** Optional clinical image shown during exam / explanations. */
   imageUrl     String?
@@ -88,21 +125,31 @@ model Question {
 
   @@index([category, difficulty])
   @@index([system, difficulty])
+  @@index([itemType, difficulty])
 }
 
 model ExamSession {
-  id            String     @id @default(uuid())
-  userId        String
-  status        ExamStatus @default(in_progress)
-  questionCount Int
-  durationSec   Int
-  startedAt     DateTime   @default(now())
-  endsAt        DateTime
-  submittedAt   DateTime?
-  scoreCorrect  Int?
-  scoreTotal    Int?
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  id              String     @id @default(uuid())
+  userId          String
+  status          ExamStatus @default(in_progress)
+  mode            ExamMode   @default(standard)
+  questionCount   Int
+  durationSec     Int
+  startedAt       DateTime   @default(now())
+  endsAt          DateTime
+  submittedAt     DateTime?
+  scoreCorrect    Int?
+  scoreTotal      Int?
+  /** Partial-credit sum (NGN-aware); may be fractional. */
+  scorePoints     Float?
+  /** Running CAT ability estimate (rough logit-style score). */
+  abilityEstimate Float?
+  catMinItems     Int?
+  catMaxItems     Int?
+  /** on_track | borderline | needs_improvement */
+  readinessLabel  String?
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
 
   user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   items ExamItem[]
@@ -115,7 +162,12 @@ model ExamItem {
   examSessionId  String
   questionId     String
   orderIndex     Int
+  /** Classic MCQ selection. */
   selectedIndex  Int?
+  /** NGN / multi-select response payload (mirrors question.correctAnswer shape). */
+  responseJson   Json?
+  /** 0–1 credit for this item (supports partial credit). */
+  scoreFraction  Float?
   flagged        Boolean   @default(false)
   answeredAt     DateTime?
   correct        Boolean?

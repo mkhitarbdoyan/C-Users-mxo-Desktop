@@ -49,16 +49,30 @@ export default function ExamResultsScreen() {
     >
       <Text style={[styles.title, { color: colors.navy }]}>Exam score report</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+        {report.mode === 'cat' ? 'CAT · ' : 'Standard · '}
         Submitted {new Date(report.submittedAt).toLocaleString()}
       </Text>
 
       <SurfaceCard>
         <Text style={[styles.score, { color: colors.navy }]}>
-          {report.scoreCorrect}/{report.scoreTotal} · {report.percent}%
+          {report.scoreCorrect}/{report.scoreTotal} fully correct · {report.percent}% credit
         </Text>
         <Text style={[styles.meta, { color: colors.textSecondary }]}>
           Unanswered {report.unansweredCount} · Flagged {report.flaggedCount}
+          {typeof report.scorePoints === 'number'
+            ? ` · Points ${report.scorePoints.toFixed(1)}`
+            : ''}
         </Text>
+        {report.mode === 'cat' && report.readinessLabel ? (
+          <Text style={[styles.meta, { color: colors.tint, fontWeight: '700', marginTop: 8 }]}>
+            Readiness:{' '}
+            {report.readinessLabel === 'on_track'
+              ? 'On track'
+              : report.readinessLabel === 'needs_improvement'
+                ? 'Needs improvement'
+                : 'Borderline'}
+          </Text>
+        ) : null}
       </SurfaceCard>
 
       <Text style={[styles.section, { color: colors.navy }]}>By category</Text>

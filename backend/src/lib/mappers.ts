@@ -1,4 +1,10 @@
-import type { Difficulty, NursingSystem, ReviewItemType, TopicCategory } from '@prisma/client';
+import type {
+  Difficulty,
+  ItemType,
+  NursingSystem,
+  ReviewItemType,
+  TopicCategory,
+} from '@prisma/client';
 
 import { toApiTopicCategory, type ApiTopicCategory } from './topics';
 
@@ -11,6 +17,13 @@ export type ApiNursingSystem =
   | 'fundamentals';
 
 export type ApiDifficulty = 'easy' | 'medium' | 'hard';
+export type ApiItemType =
+  | 'multiple_choice'
+  | 'sata'
+  | 'ordered_response'
+  | 'bow_tie'
+  | 'matrix'
+  | 'cloze';
 export type { ApiTopicCategory };
 
 const SYSTEM_TO_DB: Record<ApiNursingSystem, NursingSystem> = {
@@ -51,25 +64,33 @@ export function toDbItemType(value: string): ReviewItemType | null {
   return null;
 }
 
+export function toApiItemType(value: ItemType): ApiItemType {
+  return value;
+}
+
 export function mapQuestion(row: {
   id: string;
   system: NursingSystem;
   category?: TopicCategory;
+  itemType?: ItemType;
   stem: string;
   choices: unknown;
-  correctIndex: number;
+  correctIndex: number | null;
+  correctAnswer?: unknown;
   rationale: string;
   imageUrl?: string | null;
   difficulty: Difficulty;
 }) {
-  const choices = Array.isArray(row.choices) ? (row.choices as string[]) : [];
+  const itemType = row.itemType ?? 'multiple_choice';
   return {
     id: row.id,
     system: toApiSystem(row.system),
     category: row.category ? toApiTopicCategory(row.category) : null,
+    itemType: toApiItemType(itemType),
     stem: row.stem,
-    choices: choices as [string, string, string, string],
-    correctIndex: row.correctIndex as 0 | 1 | 2 | 3,
+    choices: row.choices,
+    correctIndex: row.correctIndex,
+    correctAnswer: row.correctAnswer ?? null,
     rationale: row.rationale,
     imageUrl: row.imageUrl ?? null,
     difficulty: toApiDifficulty(row.difficulty),

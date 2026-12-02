@@ -96,6 +96,8 @@ export type SessionSummary = {
   endedAt: string;
   attemptCount: number;
   correctCount: number;
+  /** Per-item outcomes retained for post-session weakness analysis. */
+  results?: Array<{ questionId: string; correct: boolean }>;
 };
 
 export type ProgressState = {

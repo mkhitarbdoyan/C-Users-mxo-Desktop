@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -24,6 +26,7 @@ import {
   scoreLocalAnswer,
   type QuestionAnswerValue,
 } from '@/lib/questionAnswer';
+import { analyzeSessionWeakness, saveWeaknessReport } from '@/lib/weaknessAnalysis';
 import type { Difficulty, TopicCategory } from '@/types';
 
 export default function PracticeScreen() {
@@ -87,13 +90,27 @@ export default function PracticeScreen() {
   const onNext = useCallback(async () => {
     const isLast = index >= filtered.length - 1;
     if (isLast) {
+      const answers = openSessionAttempts.map((a) => ({
+        questionId: a.questionId,
+        correct: a.correct,
+      }));
+      // Include the just-submitted final item if recordAnswer already appended it.
+      const report = analyzeSessionWeakness({
+        answers,
+        bank: QUESTIONS,
+        source: 'practice',
+        sessionLabel: 'Practice session',
+      });
+      await saveWeaknessReport(report, AsyncStorage);
       await endSession();
+      resetSelection();
       setIndex(0);
-    } else {
-      setIndex((i) => i + 1);
+      router.push('/session-summary?source=practice');
+      return;
     }
+    setIndex((i) => i + 1);
     resetSelection();
-  }, [endSession, filtered.length, index, resetSelection]);
+  }, [endSession, filtered.length, index, openSessionAttempts, resetSelection]);
 
   const progressRatio =
     filtered.length === 0 ? 0 : (index + (submitted ? 1 : 0)) / filtered.length;

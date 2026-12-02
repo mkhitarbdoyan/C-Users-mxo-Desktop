@@ -6,8 +6,11 @@ import {
   type TopicCategory,
 } from '@prisma/client';
 
+import { loadYoutubeNgnBank } from './loadYoutubeNgnBank';
 import { HIGH_YIELD_QUESTIONS } from './seedHighYieldQuestions';
 import { YOUTUBE_INSPIRED_QUESTIONS } from './seedYoutubeInspiredQuestions';
+
+const YOUTUBE_NGN_BANK = loadYoutubeNgnBank();
 
 const prisma = new PrismaClient();
 
@@ -257,11 +260,12 @@ function withFormatDefaults(q: SeedQuestion): Required<
   return { ...q, format, correctIndexes };
 }
 
-/** Base bank + high-yield + YouTube-theme original expansion. */
+/** Base + high-yield + hand youtube-inspired + generated NGN bank JSON. */
 const QUESTIONS: SeedQuestion[] = [
   ...BASE_QUESTIONS,
   ...HIGH_YIELD_QUESTIONS,
   ...YOUTUBE_INSPIRED_QUESTIONS,
+  ...YOUTUBE_NGN_BANK,
 ].map(withFormatDefaults);
 
 const FLASHCARDS: SeedFlashcard[] = [
@@ -413,7 +417,7 @@ async function main() {
   }
 
   console.log(
-    `Seeded ${QUESTIONS.length} questions (${BASE_QUESTIONS.length} base + ${HIGH_YIELD_QUESTIONS.length} high-yield + ${YOUTUBE_INSPIRED_QUESTIONS.length} youtube-inspired) and ${FLASHCARDS.length} flashcards.`
+    `Seeded ${QUESTIONS.length} questions (${BASE_QUESTIONS.length} base + ${HIGH_YIELD_QUESTIONS.length} high-yield + ${YOUTUBE_INSPIRED_QUESTIONS.length} youtube-inspired + ${YOUTUBE_NGN_BANK.length} ngn-bank) and ${FLASHCARDS.length} flashcards.`
   );
 }
 

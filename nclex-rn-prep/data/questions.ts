@@ -1,5 +1,6 @@
 import type { Question } from '@/types';
 
+import { YOUTUBE_NGN_BANK } from './loadYoutubeNgnBank';
 import { YOUTUBE_INSPIRED_QUESTIONS } from './youtubeInspiredQuestions';
 
 /**
@@ -217,4 +218,8 @@ const BASE_QUESTIONS: Question[] = [
   },
 ];
 
-export const QUESTIONS: Question[] = [...BASE_QUESTIONS, ...YOUTUBE_INSPIRED_QUESTIONS];
+export const QUESTIONS: Question[] = [
+  ...BASE_QUESTIONS,
+  ...YOUTUBE_INSPIRED_QUESTIONS,
+  ...YOUTUBE_NGN_BANK,
+];

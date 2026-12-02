@@ -11,6 +11,10 @@ export type CatDifficultyTrajectoryPoint = {
   correct: boolean | null;
   thetaBefore: number;
   thetaAfter: number | null;
+  /** Snapshot metadata for post-session weakness analysis. */
+  category?: string | null;
+  system?: string | null;
+  format?: string | null;
 };
 
 export type CatSessionHistoryRecord = {
@@ -38,18 +42,33 @@ type SessionWithItems = CatSession & {
   items: CatItem[];
 };
 
-export function buildDifficultyTrajectory(items: CatItem[]): CatDifficultyTrajectoryPoint[] {
+type QuestionMeta = {
+  category?: string | null;
+  system?: string | null;
+  format?: string | null;
+};
+
+export function buildDifficultyTrajectory(
+  items: CatItem[],
+  metaById: Map<string, QuestionMeta> = new Map()
+): CatDifficultyTrajectoryPoint[] {
   return [...items]
     .sort((a, b) => a.orderIndex - b.orderIndex)
     .filter((i) => i.answeredAt != null)
-    .map((i) => ({
-      orderIndex: i.orderIndex,
-      questionId: i.questionId,
-      b: i.itemDifficulty,
-      correct: i.correct,
-      thetaBefore: i.thetaBefore,
-      thetaAfter: i.thetaAfter,
-    }));
+    .map((i) => {
+      const meta = metaById.get(i.questionId);
+      return {
+        orderIndex: i.orderIndex,
+        questionId: i.questionId,
+        b: i.itemDifficulty,
+        correct: i.correct,
+        thetaBefore: i.thetaBefore,
+        thetaAfter: i.thetaAfter,
+        category: meta?.category ?? null,
+        system: meta?.system ?? null,
+        format: meta?.format ?? null,
+      };
+    });
 }
 
 export function mapCatSessionHistory(row: {
@@ -104,7 +123,25 @@ export async function recordCatSessionHistory(
   session: SessionWithItems
 ): Promise<CatSessionHistoryRecord> {
   const endedAt = session.endedAt ?? new Date();
-  const trajectory = buildDifficultyTrajectory(session.items);
+  const questionIds = session.items.map((i) => i.questionId);
+  const questions =
+    questionIds.length === 0
+      ? []
+      : await prisma.question.findMany({
+          where: { id: { in: questionIds } },
+          select: { id: true, category: true, system: true, format: true },
+        });
+  const metaById = new Map(
+    questions.map((q) => [
+      q.id,
+      {
+        category: q.category,
+        system: q.system,
+        format: q.format,
+      },
+    ])
+  );
+  const trajectory = buildDifficultyTrajectory(session.items, metaById);
   const initialTheta =
     session.items.length > 0
       ? [...session.items].sort((a, b) => a.orderIndex - b.orderIndex)[0]?.thetaBefore ?? 0

@@ -10,6 +10,10 @@ export type CatDifficultyTrajectoryPoint = {
   correct: boolean | null;
   thetaBefore: number;
   thetaAfter: number | null;
+  /** Snapshots for weakness analysis when the offline bank misses an id. */
+  category?: string | null;
+  system?: string | null;
+  format?: string | null;
 };
 
 /**

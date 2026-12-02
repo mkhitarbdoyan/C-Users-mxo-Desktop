@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -9,12 +10,20 @@ import { SurfaceCard } from '@/components/SurfaceCard';
 import { useColorScheme } from '@/components/useColorScheme';
 import Colors from '@/constants/Colors';
 import { radii, spacing, typography } from '@/constants/theme';
-import { answerCat, endCat, getCat, type CatSessionView } from '@/lib/api/cat';
+import { QUESTIONS } from '@/data/questions';
+import {
+  answerCat,
+  endCat,
+  getCat,
+  type CatSessionView,
+} from '@/lib/api/cat';
 import {
   emptyAnswer,
   isAnswerComplete,
   type QuestionAnswerValue,
 } from '@/lib/questionAnswer';
+import { analyzeSessionWeakness, saveWeaknessReport } from '@/lib/weaknessAnalysis';
+import type { CatSessionHistoryRecord } from '@/types';
 
 export default function CatSessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -62,6 +71,26 @@ export default function CatSessionScreen() {
     return isAnswerComplete(session.currentQuestion.format, answer, session.currentQuestion);
   }, [answer, session]);
 
+  const openWeaknessFromHistory = useCallback(async (history: CatSessionHistoryRecord) => {
+    const answers = (history.difficultyTrajectory ?? [])
+      .filter((p) => p.correct != null)
+      .map((p) => ({
+        questionId: p.questionId,
+        correct: Boolean(p.correct),
+        category: p.category,
+        system: p.system,
+        format: p.format,
+      }));
+    const report = analyzeSessionWeakness({
+      answers,
+      bank: QUESTIONS,
+      source: 'cat',
+      sessionLabel: `CAT · ${history.prediction}`,
+    });
+    await saveWeaknessReport(report, AsyncStorage);
+    router.push('/session-summary?source=cat');
+  }, []);
+
   const onAnswer = async () => {
     if (!session?.currentQuestion || !canSubmit || busy) return;
     setBusy(true);
@@ -83,6 +112,9 @@ export default function CatSessionScreen() {
           sem: next.lastAnswer.sem,
         });
       }
+      if (next.status !== 'in_progress' && next.history && 'difficultyTrajectory' in next.history) {
+        await openWeaknessFromHistory(next.history as CatSessionHistoryRecord);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not submit answer');
     } finally {
@@ -96,6 +128,11 @@ export default function CatSessionScreen() {
     try {
       const ended = await endCat(session.id);
       setSession(ended);
+      if (ended.history && 'difficultyTrajectory' in ended.history) {
+        await openWeaknessFromHistory(ended.history);
+      } else {
+        router.push('/session-summary?source=cat');
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not end CAT');
     } finally {
@@ -198,7 +235,15 @@ export default function CatSessionScreen() {
             Final θ {session.theta.toFixed(2)} · SEM {session.sem.toFixed(2)} ·{' '}
             {session.itemsAdministered} items · {session.correctCount} correct
           </Text>
-          <PrimaryButton label="Back to exam lobby" onPress={() => router.replace('/(tabs)/exam')} />
+          <PrimaryButton
+            label="View weakness analysis"
+            onPress={() => router.push('/session-summary?source=cat')}
+          />
+          <PrimaryButton
+            label="Back to exam lobby"
+            variant="secondary"
+            onPress={() => router.replace('/(tabs)/exam')}
+          />
         </SurfaceCard>
       ) : q ? (
         <SurfaceCard style={{ gap: spacing.md }}>

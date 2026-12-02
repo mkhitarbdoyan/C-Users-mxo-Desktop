@@ -25,6 +25,8 @@ export type CatSessionView = {
     theta: number;
     sem: number;
   };
+  /** Present when the session has ended (CatSessionHistoryRecord). */
+  history?: CatSessionHistoryRecord;
 };
 
 export function startCat(input?: {
@@ -52,10 +54,13 @@ export function answerCat(
     blankSelections?: number[] | null;
   }
 ) {
-  return apiRequest<CatSessionView>(`/api/cat/${sessionId}/answers`, {
-    method: 'POST',
-    body,
-  });
+  return apiRequest<CatSessionView & { history?: CatSessionHistoryRecord }>(
+    `/api/cat/${sessionId}/answers`,
+    {
+      method: 'POST',
+      body,
+    }
+  );
 }
 
 export function endCat(sessionId: string) {

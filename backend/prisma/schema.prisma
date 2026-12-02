@@ -64,6 +64,19 @@ enum ExamStatus {
   expired
 }
 
+/** Fixed-length exam vs computer-adaptive practice. */
+enum ExamMode {
+  fixed
+  cat
+}
+
+/** CAT readiness call once the session stops. */
+enum CatPrediction {
+  pass
+  fail
+  indeterminate
+}
+
 model User {
   id                   String        @id @default(uuid())
   email                String        @unique
@@ -82,6 +95,7 @@ model User {
   sessions         StudySession[]
   reviewSchedules  ReviewSchedule[]
   examSessions     ExamSession[]
+  catSessions      CatSession[]
 }
 
 model Question {
@@ -115,6 +129,7 @@ model Question {
 
   attempts  Attempt[]
   examItems ExamItem[]
+  catItems  CatItem[]
 
   @@index([category, difficulty])
   @@index([system, difficulty])
@@ -125,6 +140,8 @@ model ExamSession {
   id            String     @id @default(uuid())
   userId        String
   status        ExamStatus @default(in_progress)
+  /** fixed = preselected set; cat reserved for linkage if unified later. */
+  mode          ExamMode   @default(fixed)
   questionCount Int
   durationSec   Int
   startedAt     DateTime   @default(now())
@@ -139,6 +156,59 @@ model ExamSession {
   items ExamItem[]
 
   @@index([userId, startedAt])
+}
+
+/**
+ * Computer-adaptive practice session (NCLEX-inspired 1PL CAT).
+ * Serves one live item at a time; ability θ updates after each scored response.
+ */
+model CatSession {
+  id             String        @id @default(uuid())
+  userId         String
+  status         ExamStatus    @default(in_progress)
+  theta          Float         @default(0)
+  sem            Float         @default(1)
+  passCut        Float         @default(0)
+  minItems       Int           @default(15)
+  maxItems       Int           @default(50)
+  itemsAdministered Int        @default(0)
+  correctCount   Int           @default(0)
+  prediction     CatPrediction @default(indeterminate)
+  stopReason     String?
+  /** Optional topic filter snapshot (TopicCategory values as strings). */
+  categoryFilter String[]      @default([])
+  currentQuestionId String?
+  startedAt      DateTime      @default(now())
+  endedAt        DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CatItem[]
+
+  @@index([userId, startedAt])
+}
+
+model CatItem {
+  id            String    @id @default(uuid())
+  catSessionId  String
+  questionId    String
+  orderIndex    Int
+  /** 1PL b-parameter used when the item was selected. */
+  itemDifficulty Float
+  thetaBefore   Float
+  thetaAfter    Float?
+  selectedIndex Int?
+  /** Multi-select / matrix / cloze payload when needed. */
+  responsePayload Json?
+  correct       Boolean?
+  answeredAt    DateTime?
+
+  catSession CatSession @relation(fields: [catSessionId], references: [id], onDelete: Cascade)
+  question   Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([catSessionId, questionId])
+  @@index([catSessionId, orderIndex])
 }
 
 model ExamItem {

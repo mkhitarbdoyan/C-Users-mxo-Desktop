@@ -14,6 +14,7 @@ import {
   TOPIC_CATEGORY_LABELS,
 } from '@/constants/topics';
 import { spacing, typography } from '@/constants/theme';
+import { startCat } from '@/lib/api/cat';
 import { startExam } from '@/lib/api/exams';
 import type { Difficulty, TopicCategory } from '@/types';
 
@@ -38,6 +39,23 @@ export default function ExamLobbyScreen() {
       router.push(`/exam/${exam.id}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not start exam');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onStartCat = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const session = await startCat({
+        minItems: 15,
+        maxItems: 50,
+        categories: categories.length ? categories : undefined,
+      });
+      router.push(`/cat/${session.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start CAT');
     } finally {
       setBusy(false);
     }
@@ -96,6 +114,16 @@ export default function ExamLobbyScreen() {
           disabled={busy}
           onPress={() => onStart(12, 30)}
         />
+        <PrimaryButton
+          label={busy ? 'Starting…' : 'CAT practice — adaptive (15–50 Q)'}
+          variant="secondary"
+          disabled={busy}
+          onPress={onStartCat}
+        />
+        <Text style={[styles.body, { color: colors.textSecondary }]}>
+          CAT starts at medium ability, gets harder after correct answers and easier after wrong
+          ones, and stops with a pass/fail prediction when the estimate is stable.
+        </Text>
         {busy ? <ActivityIndicator color={colors.tint} /> : null}
         {error ? <Text style={[styles.error, { color: colors.error }]}>{error}</Text> : null}
       </SurfaceCard>

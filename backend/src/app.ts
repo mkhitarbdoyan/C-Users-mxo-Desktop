@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 
 import authRoutes from './routes/authRoutes';
+import catRoutes from './routes/catRoutes';
 import contentRoutes from './routes/contentRoutes';
 import examRoutes from './routes/examRoutes';
 import progressRoutes from './routes/progressRoutes';
@@ -17,7 +18,7 @@ app.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'nclex-rn-prep-backend',
-    scope: 'postgres-content-exam-srs',
+    scope: 'postgres-content-exam-srs-cat',
   });
 });
 
@@ -27,6 +28,7 @@ app.use('/api', contentRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/exams', examRoutes);
+app.use('/api/cat', catRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ error: 'Not found' });

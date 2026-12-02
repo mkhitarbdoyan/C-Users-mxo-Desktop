@@ -1,8 +1,12 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FilterChipRow } from '@/components/FilterChipRow';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { QuestionPrompt } from '@/components/QuestionPrompt';
+import { SessionProgressBar } from '@/components/SessionProgressBar';
 import { SurfaceCard } from '@/components/SurfaceCard';
 import { SystemChip } from '@/components/SystemChip';
 import { useColorScheme } from '@/components/useColorScheme';
@@ -14,8 +18,15 @@ import {
   TOPIC_CATEGORIES,
   TOPIC_CATEGORY_LABELS,
 } from '@/constants/topics';
-import { radii, shadow, spacing, typography } from '@/constants/theme';
+import { radii, spacing, typography } from '@/constants/theme';
 import { QUESTIONS } from '@/data/questions';
+import {
+  emptyAnswer,
+  isAnswerComplete,
+  scoreLocalAnswer,
+  type QuestionAnswerValue,
+} from '@/lib/questionAnswer';
+import { analyzeSessionWeakness, saveWeaknessReport } from '@/lib/weaknessAnalysis';
 import type { Difficulty, TopicCategory } from '@/types';
 
 export default function PracticeScreen() {
@@ -26,8 +37,9 @@ export default function PracticeScreen() {
   const [categories, setCategories] = useState<TopicCategory[]>([]);
   const [difficulties, setDifficulties] = useState<Difficulty[]>([]);
   const [index, setIndex] = useState(0);
-  const [selected, setSelected] = useState<number | null>(null);
+  const [answer, setAnswer] = useState<QuestionAnswerValue>(emptyAnswer());
   const [submitted, setSubmitted] = useState(false);
+  const [wasCorrect, setWasCorrect] = useState(false);
 
   const filtered = useMemo(() => {
     return QUESTIONS.filter((q) => {
@@ -40,7 +52,6 @@ export default function PracticeScreen() {
   }, [categories, difficulties]);
 
   const question = filtered[index] ?? null;
-  const isCorrect = question !== null && selected !== null && selected === question.correctIndex;
 
   const progressLabel = useMemo(() => {
     if (filtered.length === 0) return 'No questions match filters';
@@ -48,8 +59,9 @@ export default function PracticeScreen() {
   }, [filtered.length, index]);
 
   const resetSelection = useCallback(() => {
-    setSelected(null);
+    setAnswer(emptyAnswer());
     setSubmitted(false);
+    setWasCorrect(false);
   }, []);
 
   const onFiltersChange = useCallback(
@@ -63,25 +75,42 @@ export default function PracticeScreen() {
   );
 
   const onSubmit = useCallback(async () => {
-    if (!question || selected === null || submitted) return;
+    if (!question || submitted) return;
+    if (!isAnswerComplete(question.format, answer, question)) return;
+    const correct = scoreLocalAnswer(question, answer);
+    setWasCorrect(correct);
     setSubmitted(true);
     await recordAnswer({
       questionId: question.id,
-      selectedIndex: selected,
-      correct: selected === question.correctIndex,
+      selectedIndex: answer.selectedIndex ?? answer.selectedIndexes[0] ?? 0,
+      correct,
     });
-  }, [question, recordAnswer, selected, submitted]);
+  }, [answer, question, recordAnswer, submitted]);
 
   const onNext = useCallback(async () => {
     const isLast = index >= filtered.length - 1;
     if (isLast) {
+      const answers = openSessionAttempts.map((a) => ({
+        questionId: a.questionId,
+        correct: a.correct,
+      }));
+      // Include the just-submitted final item if recordAnswer already appended it.
+      const report = analyzeSessionWeakness({
+        answers,
+        bank: QUESTIONS,
+        source: 'practice',
+        sessionLabel: 'Practice session',
+      });
+      await saveWeaknessReport(report, AsyncStorage);
       await endSession();
+      resetSelection();
       setIndex(0);
-    } else {
-      setIndex((i) => i + 1);
+      router.push('/session-summary?source=practice');
+      return;
     }
+    setIndex((i) => i + 1);
     resetSelection();
-  }, [endSession, filtered.length, index, resetSelection]);
+  }, [endSession, filtered.length, index, openSessionAttempts, resetSelection]);
 
   const progressRatio =
     filtered.length === 0 ? 0 : (index + (submitted ? 1 : 0)) / filtered.length;
@@ -117,7 +146,7 @@ export default function PracticeScreen() {
       ) : (
         <>
           <View style={styles.topMeta}>
-            <Text style={[styles.progress, { color: colors.textMuted }]}>{progressLabel}</Text>
+            <SessionProgressBar progress={progressRatio} label={progressLabel} />
             <View style={styles.metaChips}>
               <SystemChip system={question.system} />
               {question.category ? (
@@ -133,82 +162,30 @@ export default function PracticeScreen() {
             </View>
           </View>
 
-          <View style={[styles.track, { backgroundColor: colors.border }]}>
-            <View
-              style={[
-                styles.trackFill,
-                {
-                  width: `${Math.min(100, Math.round(progressRatio * 100))}%`,
-                  backgroundColor: colors.tint,
-                },
-              ]}
+          <SurfaceCard style={{ gap: spacing.md }}>
+            <QuestionPrompt
+              question={question}
+              value={answer}
+              onChange={setAnswer}
+              disabled={submitted}
+              reveal={submitted}
             />
-          </View>
-
-          <SurfaceCard>
-            <Text style={[styles.stem, { color: colors.navy }]}>{question.stem}</Text>
           </SurfaceCard>
-
-          <View style={styles.choices}>
-            {question.choices.map((choice, i) => {
-              const isSelected = selected === i;
-              const showResult = submitted;
-              let borderColor = colors.border;
-              let backgroundColor = colors.surface;
-              let letterBg = colors.accentSoft;
-              let letterColor = colors.tint;
-
-              if (showResult && i === question.correctIndex) {
-                borderColor = colors.success;
-                backgroundColor = colors.successBg;
-                letterBg = colors.success;
-                letterColor = '#FFFFFF';
-              } else if (showResult && isSelected && !isCorrect) {
-                borderColor = colors.error;
-                backgroundColor = colors.errorBg;
-                letterBg = colors.error;
-                letterColor = '#FFFFFF';
-              } else if (isSelected) {
-                borderColor = colors.tint;
-                backgroundColor = colors.accentSoft;
-                letterBg = colors.tint;
-                letterColor = '#FFFFFF';
-              }
-
-              return (
-                <Pressable
-                  key={`${question.id}-${i}`}
-                  disabled={submitted}
-                  onPress={() => setSelected(i)}
-                  style={[styles.choice, shadow.soft, { borderColor, backgroundColor }]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: isSelected }}
-                >
-                  <View style={[styles.choiceLetterWrap, { backgroundColor: letterBg }]}>
-                    <Text style={[styles.choiceLetter, { color: letterColor }]}>
-                      {String.fromCharCode(65 + i)}
-                    </Text>
-                  </View>
-                  <Text style={[styles.choiceText, { color: colors.navy }]}>{choice}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
 
           {submitted ? (
             <SurfaceCard
               style={{
-                backgroundColor: isCorrect ? colors.successBg : colors.errorBg,
-                borderColor: isCorrect ? colors.success : colors.error,
+                backgroundColor: wasCorrect ? colors.successBg : colors.errorBg,
+                borderColor: wasCorrect ? colors.success : colors.error,
               }}
             >
               <Text
                 style={[
                   styles.rationaleTitle,
-                  { color: isCorrect ? colors.success : colors.error },
+                  { color: wasCorrect ? colors.success : colors.error },
                 ]}
               >
-                {isCorrect ? 'Correct' : 'Incorrect'}
+                {wasCorrect ? 'Correct' : 'Incorrect'}
               </Text>
               <Text style={[styles.rationaleBody, { color: colors.navy }]}>{question.rationale}</Text>
             </SurfaceCard>
@@ -216,7 +193,11 @@ export default function PracticeScreen() {
 
           <View style={styles.actions}>
             {!submitted ? (
-              <PrimaryButton label="Check answer" onPress={onSubmit} disabled={selected === null} />
+              <PrimaryButton
+                label="Check answer"
+                onPress={onSubmit}
+                disabled={!isAnswerComplete(question.format, answer, question)}
+              />
             ) : (
               <PrimaryButton
                 label={index >= filtered.length - 1 ? 'Finish & restart' : 'Next question'}
@@ -256,19 +237,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     overflow: 'hidden',
   },
-  progress: {
-    ...typography.caption,
-    fontWeight: '600',
-  },
-  track: {
-    height: 6,
-    borderRadius: radii.pill,
-    overflow: 'hidden',
-  },
-  trackFill: {
-    height: '100%',
-    borderRadius: radii.pill,
-  },
   stem: {
     ...typography.body,
     fontSize: 17,
@@ -276,32 +244,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   emptyBody: { ...typography.body, marginTop: spacing.sm },
-  choices: {
-    gap: spacing.sm,
-  },
-  choice: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
-  },
-  choiceLetterWrap: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  choiceLetter: {
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  choiceText: {
-    flex: 1,
-    ...typography.body,
-  },
   rationaleTitle: {
     fontWeight: '700',
     fontSize: 15,

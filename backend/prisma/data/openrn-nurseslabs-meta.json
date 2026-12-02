@@ -1,0 +1,97 @@
+{
+  "generatedAt": "2026-12-02T03:02:36.014Z",
+  "previousJsonBankApprox": 10000,
+  "openRn": {
+    "fetchedInteractiveH5P": 0,
+    "note": "Open RN NGN H5P activities are interactive embeds; items are CC BY-NC–adapted originals from Open RN textbook clinical themes plus hand-adapted chapter scenarios (Fundamentals HF/scope/HIPAA/delirium/Alzheimer/anxiety/pneumonia).",
+    "added": 1500,
+    "skippedNearDup": 6828,
+    "skippedFail": 0,
+    "stopReason": "target",
+    "handAdaptedKept": 10,
+    "formatCounts": {
+      "sata": 231,
+      "standard": 760,
+      "ordered": 232,
+      "trend": 97,
+      "bowtie": 180
+    },
+    "categoryCounts": {
+      "cardiac": 125,
+      "fundamentals": 131,
+      "ethics": 127,
+      "neuro": 125,
+      "psychiatric": 135,
+      "respiratory": 134,
+      "renal": 129,
+      "pharmacology": 134,
+      "maternity": 107,
+      "peds": 120,
+      "endocrine": 110,
+      "eye": 123
+    },
+    "batchFiles": [
+      {
+        "name": "openrn-batch-1.json",
+        "count": 500
+      },
+      {
+        "name": "openrn-batch-2.json",
+        "count": 500
+      },
+      {
+        "name": "openrn-batch-3.json",
+        "count": 500
+      }
+    ],
+    "attribution": "Adapted from Open RN / WTCS Pressbooks nursing OER (often CC BY-NC 4.0). Not affiliated with Open RN."
+  },
+  "nurseslabsInspired": {
+    "added": 2000,
+    "skippedNearDup": 10633,
+    "skippedFail": 0,
+    "stopReason": "target",
+    "formatCounts": {
+      "ordered": 300,
+      "sata": 308,
+      "trend": 115,
+      "standard": 1052,
+      "bowtie": 225
+    },
+    "categoryCounts": {
+      "psychiatric": 166,
+      "cardiac": 163,
+      "pharmacology": 188,
+      "fundamentals": 196,
+      "renal": 158,
+      "respiratory": 176,
+      "neuro": 169,
+      "eye": 155,
+      "endocrine": 146,
+      "maternity": 162,
+      "peds": 167,
+      "ethics": 154
+    },
+    "batchFiles": [
+      {
+        "name": "nurseslabs-inspired-batch-1.json",
+        "count": 500
+      },
+      {
+        "name": "nurseslabs-inspired-batch-2.json",
+        "count": 500
+      },
+      {
+        "name": "nurseslabs-inspired-batch-3.json",
+        "count": 500
+      },
+      {
+        "name": "nurseslabs-inspired-batch-4.json",
+        "count": 500
+      }
+    ],
+    "note": "Original items inspired by Nurseslabs topic coverage; no Nurseslabs verbatim republication."
+  },
+  "combinedAdded": 3500,
+  "newJsonBankEstimate": 13500
+}

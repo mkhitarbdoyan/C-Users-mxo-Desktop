@@ -1,0 +1,139 @@
+{
+  "generatedAt": "2026-12-02T02:55:06.234Z",
+  "total": 10000,
+  "previous": 1367,
+  "added": 8633,
+  "hardCap": 10000,
+  "stopReason": "hard_cap",
+  "skippedNearDup": 17247,
+  "skippedFail": 0,
+  "attempts": 25880,
+  "consecSkipsAtStop": 0,
+  "formatCounts": {
+    "trend": 1356,
+    "ordered": 1877,
+    "bowtie": 1475,
+    "sata": 1915,
+    "standard": 3377
+  },
+  "categoryCounts": {
+    "peds": 838,
+    "renal": 818,
+    "eye": 700,
+    "psychiatric": 876,
+    "fundamentals": 966,
+    "maternity": 819,
+    "respiratory": 811,
+    "pharmacology": 957,
+    "neuro": 834,
+    "endocrine": 734,
+    "cardiac": 839,
+    "ethics": 808
+  },
+  "batchFiles": [
+    {
+      "name": "youtube-ngn-batch-1.json",
+      "count": 500,
+      "batch": 1
+    },
+    {
+      "name": "youtube-ngn-batch-2.json",
+      "count": 500,
+      "batch": 2
+    },
+    {
+      "name": "youtube-ngn-batch-3.json",
+      "count": 500,
+      "batch": 3
+    },
+    {
+      "name": "youtube-ngn-batch-4.json",
+      "count": 500,
+      "batch": 4
+    },
+    {
+      "name": "youtube-ngn-batch-5.json",
+      "count": 500,
+      "batch": 5
+    },
+    {
+      "name": "youtube-ngn-batch-6.json",
+      "count": 500,
+      "batch": 6
+    },
+    {
+      "name": "youtube-ngn-batch-7.json",
+      "count": 500,
+      "batch": 7
+    },
+    {
+      "name": "youtube-ngn-batch-8.json",
+      "count": 500,
+      "batch": 8
+    },
+    {
+      "name": "youtube-ngn-batch-9.json",
+      "count": 500,
+      "batch": 9
+    },
+    {
+      "name": "youtube-ngn-batch-10.json",
+      "count": 500,
+      "batch": 10
+    },
+    {
+      "name": "youtube-ngn-batch-11.json",
+      "count": 500,
+      "batch": 11
+    },
+    {
+      "name": "youtube-ngn-batch-12.json",
+      "count": 500,
+      "batch": 12
+    },
+    {
+      "name": "youtube-ngn-batch-13.json",
+      "count": 500,
+      "batch": 13
+    },
+    {
+      "name": "youtube-ngn-batch-14.json",
+      "count": 500,
+      "batch": 14
+    },
+    {
+      "name": "youtube-ngn-batch-15.json",
+      "count": 500,
+      "batch": 15
+    },
+    {
+      "name": "youtube-ngn-batch-16.json",
+      "count": 500,
+      "batch": 16
+    },
+    {
+      "name": "youtube-ngn-batch-17.json",
+      "count": 500,
+      "batch": 17
+    },
+    {
+      "name": "youtube-ngn-batch-18.json",
+      "count": 500,
+      "batch": 18
+    },
+    {
+      "name": "youtube-ngn-batch-19.json",
+      "count": 500,
+      "batch": 19
+    },
+    {
+      "name": "youtube-ngn-batch-20.json",
+      "count": 500,
+      "batch": 20
+    }
+  ],
+  "sources": [
+    "Nurseslabs free NCLEX/nursing test banks (topic inspiration; not copied)",
+    "Open RN textbooks CC BY 4.0 NGN-style activities (clinical judgment patterns; not copied)"
+  ]
+}

@@ -14,6 +14,7 @@ import {
   TOPIC_CATEGORY_LABELS,
 } from '@/constants/topics';
 import { spacing, typography } from '@/constants/theme';
+import { startCat } from '@/lib/api/cat';
 import { startExam } from '@/lib/api/exams';
 import type { Difficulty, TopicCategory } from '@/types';
 
@@ -43,6 +44,23 @@ export default function ExamLobbyScreen() {
     }
   };
 
+  const onStartCat = async () => {
+    setError(null);
+    setBusy(true);
+    try {
+      const session = await startCat({
+        minItems: 15,
+        maxItems: 50,
+        categories: categories.length ? categories : undefined,
+      });
+      router.push(`/cat/${session.id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not start CAT');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <ScrollView
       style={[styles.scroll, { backgroundColor: colors.background }]}
@@ -50,8 +68,8 @@ export default function ExamLobbyScreen() {
     >
       <Text style={[styles.title, { color: colors.navy }]}>Exam mode</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-        Timed NCLEX-style practice with flagging, review before submit, a score report, and AI
-        explanations after each answer.
+        Timed fixed exams with a jump strip for unanswered or flagged items, plus adaptive CAT
+        practice with live ability and stability indicators.
       </Text>
 
       <SurfaceCard style={{ gap: spacing.md }}>
@@ -96,6 +114,16 @@ export default function ExamLobbyScreen() {
           disabled={busy}
           onPress={() => onStart(12, 30)}
         />
+        <PrimaryButton
+          label={busy ? 'Starting…' : 'CAT practice — adaptive (15–50 Q)'}
+          variant="secondary"
+          disabled={busy}
+          onPress={onStartCat}
+        />
+        <Text style={[styles.body, { color: colors.textSecondary }]}>
+          CAT starts at medium ability, gets harder after correct answers and easier after wrong
+          ones, and stops with a pass/fail prediction when the estimate is stable.
+        </Text>
         {busy ? <ActivityIndicator color={colors.tint} /> : null}
         {error ? <Text style={[styles.error, { color: colors.error }]}>{error}</Text> : null}
       </SurfaceCard>

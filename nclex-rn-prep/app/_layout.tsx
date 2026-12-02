@@ -71,7 +71,10 @@ function RootLayoutNav() {
         <Stack.Screen name="(auth)" />
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="exam" options={{ headerShown: false }} />
+        <Stack.Screen name="cat" options={{ headerShown: false }} />
         <Stack.Screen name="learn" options={{ headerShown: false }} />
+        <Stack.Screen name="session-summary" options={{ headerShown: true, title: 'Session summary' }} />
+        <Stack.Screen name="practice-gaps" options={{ headerShown: true, title: 'Gap practice' }} />
       </Stack>
     </ThemeProvider>
   );

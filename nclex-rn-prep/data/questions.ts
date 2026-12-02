@@ -1,10 +1,16 @@
 import type { Question } from '@/types';
 
+import { NURSESLABS_INSPIRED_BANK } from './loadNurseslabsInspiredBank';
+import { OPENRN_BANK } from './loadOpenRnBank';
+import { YOUTUBE_NGN_BANK } from './loadYoutubeNgnBank';
+import { MATRIX_CLOZE_QUESTIONS } from './matrixClozeQuestions';
+import { YOUTUBE_INSPIRED_QUESTIONS } from './youtubeInspiredQuestions';
+
 /**
  * Original NCLEX-style sample questions for offline practice.
  * Not affiliated with NCSBN; for study scaffolding only.
  */
-export const QUESTIONS: Question[] = [
+const BASE_QUESTIONS: Question[] = [
   {
     id: 'q-ms-01',
     system: 'med-surg',
@@ -213,4 +219,13 @@ export const QUESTIONS: Question[] = [
     rationale:
       'Suspected acute stroke is time-critical. Establish last known well time and activate stroke protocol for imaging and possible reperfusion. Oral intake risks aspiration with aphasia/weakness; early ambulation and empiric aspirin before assessment are unsafe.',
   },
+];
+
+export const QUESTIONS: Question[] = [
+  ...BASE_QUESTIONS,
+  ...YOUTUBE_INSPIRED_QUESTIONS,
+  ...YOUTUBE_NGN_BANK,
+  ...OPENRN_BANK,
+  ...NURSESLABS_INSPIRED_BANK,
+  ...MATRIX_CLOZE_QUESTIONS,
 ];

@@ -84,6 +84,10 @@ export function appendSessionFromAttempts(
     endedAt,
     attemptCount: attemptSlice.length,
     correctCount: attemptSlice.filter((a) => a.correct).length,
+    results: attemptSlice.map((a) => ({
+      questionId: a.questionId,
+      correct: a.correct,
+    })),
   };
   return {
     ...state,

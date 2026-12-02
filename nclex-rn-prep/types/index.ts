@@ -23,15 +23,53 @@ export type TopicCategory =
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
+/** Practice item format (traditional + NGN-style scaffolding). */
+export type QuestionFormat =
+  | 'standard'
+  | 'sata'
+  | 'ordered'
+  | 'bowtie'
+  | 'trend'
+  | 'matrix'
+  | 'cloze';
+
+/** Matrix/grid NGN: select correct cells across rows × columns. */
+export type MatrixGrid = {
+  rows: string[];
+  columns: string[];
+  /** Pairs of [rowIndex, columnIndex] that are correct. */
+  correctCells: [number, number][];
+};
+
+/** One cloze blank with drop-down options. */
+export type ClozeBlank = {
+  options: string[];
+  correctIndex: number;
+};
+
+/** Cloze/drop-down NGN: template with {{0}}, {{1}}, … blanks. */
+export type ClozeData = {
+  template: string;
+  blanks: ClozeBlank[];
+};
+
 export type Question = {
   id: string;
   system: NursingSystem;
   category?: TopicCategory;
+  format?: QuestionFormat;
   difficulty?: Difficulty;
   stem: string;
-  choices: [string, string, string, string];
-  /** Zero-based index of the correct choice. */
-  correctIndex: 0 | 1 | 2 | 3;
+  /** Four or more options depending on format (may be empty for matrix/cloze). */
+  choices: string[];
+  /** Primary/single correct index for standard items. */
+  correctIndex: number;
+  /** SATA / ordered / bow-tie correct indices (ordered = sequence). */
+  correctIndexes?: number[];
+  /** Present when format is matrix. */
+  matrixGrid?: MatrixGrid | null;
+  /** Present when format is cloze. */
+  clozeData?: ClozeData | null;
   rationale: string;
   /** Optional clinical image (shown mid-exam; key still blinded). */
   imageUrl?: string | null;
@@ -58,6 +96,8 @@ export type SessionSummary = {
   endedAt: string;
   attemptCount: number;
   correctCount: number;
+  /** Per-item outcomes retained for post-session weakness analysis. */
+  results?: Array<{ questionId: string; correct: boolean }>;
 };
 
 export type ProgressState = {
@@ -89,6 +129,12 @@ export type UserProfileInput = {
   studyGoal?: string | null;
   preferredCategories: NursingSystem[];
 };
+
+export type {
+  CatDifficultyTrajectoryPoint,
+  CatPrediction,
+  CatSessionHistoryRecord,
+} from './catHistory';
 
 export type AuthProviderId = 'email' | 'google';
 

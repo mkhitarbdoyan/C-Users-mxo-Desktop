@@ -37,6 +37,17 @@ enum TopicCategory {
   ethics
 }
 
+/** Practice item format (traditional + NGN-style scaffolding). */
+enum QuestionFormat {
+  standard
+  sata
+  ordered
+  bowtie
+  trend
+  matrix
+  cloze
+}
+
 enum AuthProvider {
   email
   google
@@ -51,6 +62,19 @@ enum ExamStatus {
   in_progress
   submitted
   expired
+}
+
+/** Fixed-length exam vs computer-adaptive practice. */
+enum ExamMode {
+  fixed
+  cat
+}
+
+/** CAT readiness call once the session stops. */
+enum CatPrediction {
+  pass
+  fail
+  indeterminate
 }
 
 model User {
@@ -71,6 +95,8 @@ model User {
   sessions         StudySession[]
   reviewSchedules  ReviewSchedule[]
   examSessions     ExamSession[]
+  catSessions      CatSession[]
+  catSessionHistories CatSessionHistory[]
 }
 
 model Question {
@@ -78,9 +104,24 @@ model Question {
   system       NursingSystem
   /** Clinical topic for filtering (cardiac, respiratory, neuro, …). */
   category     TopicCategory  @default(fundamentals)
+  format       QuestionFormat @default(standard)
   stem         String
   choices      Json
+  /** Primary/single index for standard items (legacy clients). */
   correctIndex Int
+  /** SATA/ordered/bow-tie: all correct choice indices (ordered = sequence). */
+  correctIndexes Int[]        @default([])
+  /**
+   * Matrix/grid NGN item: { rows: string[], columns: string[], correctCells: [row,col][] }.
+   * Null for non-matrix formats.
+   */
+  matrixGrid   Json?
+  /**
+   * Cloze (drop-down) NGN item:
+   * { template: string with {{0}}/{{1}} blanks, blanks: { options: string[], correctIndex: number }[] }.
+   * Null for non-cloze formats.
+   */
+  clozeData    Json?
   rationale    String
   /** Optional clinical image shown during exam / explanations. */
   imageUrl     String?
@@ -89,15 +130,19 @@ model Question {
 
   attempts  Attempt[]
   examItems ExamItem[]
+  catItems  CatItem[]
 
   @@index([category, difficulty])
   @@index([system, difficulty])
+  @@index([format])
 }
 
 model ExamSession {
   id            String     @id @default(uuid())
   userId        String
   status        ExamStatus @default(in_progress)
+  /** fixed = preselected set; cat reserved for linkage if unified later. */
+  mode          ExamMode   @default(fixed)
   questionCount Int
   durationSec   Int
   startedAt     DateTime   @default(now())
@@ -112,6 +157,101 @@ model ExamSession {
   items ExamItem[]
 
   @@index([userId, startedAt])
+}
+
+/**
+ * Computer-adaptive practice session (NCLEX-inspired 1PL CAT).
+ * Serves one live item at a time; ability θ updates after each scored response.
+ */
+model CatSession {
+  id             String        @id @default(uuid())
+  userId         String
+  status         ExamStatus    @default(in_progress)
+  theta          Float         @default(0)
+  sem            Float         @default(1)
+  passCut        Float         @default(0)
+  minItems       Int           @default(15)
+  maxItems       Int           @default(50)
+  itemsAdministered Int        @default(0)
+  correctCount   Int           @default(0)
+  prediction     CatPrediction @default(indeterminate)
+  stopReason     String?
+  /** Optional topic filter snapshot (TopicCategory values as strings). */
+  categoryFilter String[]      @default([])
+  currentQuestionId String?
+  startedAt      DateTime      @default(now())
+  endedAt        DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items CatItem[]
+  history CatSessionHistory?
+
+  @@index([userId, startedAt])
+}
+
+/**
+ * Immutable CAT session summary for future readiness-predictor training.
+ * Written once when a CAT session ends (auto-stop or explicit end).
+ * Does not store the regression model — collection layer only.
+ */
+model CatSessionHistory {
+  id              String        @id @default(uuid())
+  userId          String
+  catSessionId    String        @unique
+  /** Ability at session start (usually 0). */
+  initialTheta    Float
+  /** Final ability estimate θ. */
+  finalTheta      Float
+  /** Final standard error of measurement. */
+  finalSem        Float
+  passCut         Float
+  itemsAdministered Int
+  correctCount    Int
+  minItems        Int
+  maxItems        Int
+  /** Pass/fail/indeterminate outcome used for future labeling. */
+  prediction      CatPrediction
+  stopReason      String?
+  /**
+   * Difficulty / ability trajectory for the session, e.g.
+   * [{ orderIndex, questionId, b, correct, thetaBefore, thetaAfter }].
+   */
+  difficultyTrajectory Json
+  /** Optional topic filter snapshot. */
+  categoryFilter  String[]      @default([])
+  startedAt       DateTime
+  endedAt         DateTime
+  createdAt       DateTime      @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  catSession CatSession @relation(fields: [catSessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, endedAt])
+  @@index([userId, prediction, endedAt])
+}
+
+model CatItem {
+  id            String    @id @default(uuid())
+  catSessionId  String
+  questionId    String
+  orderIndex    Int
+  /** 1PL b-parameter used when the item was selected. */
+  itemDifficulty Float
+  thetaBefore   Float
+  thetaAfter    Float?
+  selectedIndex Int?
+  /** Multi-select / matrix / cloze payload when needed. */
+  responsePayload Json?
+  correct       Boolean?
+  answeredAt    DateTime?
+
+  catSession CatSession @relation(fields: [catSessionId], references: [id], onDelete: Cascade)
+  question   Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([catSessionId, questionId])
+  @@index([catSessionId, orderIndex])
 }
 
 model ExamItem {

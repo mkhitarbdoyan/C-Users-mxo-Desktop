@@ -1,4 +1,5 @@
 import { Link } from 'expo-router';
+import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { IconBadge } from '@/components/IconBadge';
@@ -12,6 +13,40 @@ import Colors from '@/constants/Colors';
 import { radii, spacing, typography } from '@/constants/theme';
 import { FLASHCARDS } from '@/data/flashcards';
 import { QUESTIONS } from '@/data/questions';
+import { listCatSessionHistory } from '@/lib/api/cat';
+import type { CatSessionHistoryRecord, QuestionFormat } from '@/types';
+
+const FORMAT_ORDER: QuestionFormat[] = [
+  'standard',
+  'sata',
+  'ordered',
+  'bowtie',
+  'trend',
+  'matrix',
+  'cloze',
+];
+
+const FORMAT_SHORT: Record<QuestionFormat, string> = {
+  standard: 'MCQ',
+  sata: 'SATA',
+  ordered: 'Ordered',
+  bowtie: 'Bow-tie',
+  trend: 'Trend',
+  matrix: 'Matrix',
+  cloze: 'Cloze',
+};
+
+function formatRelative(iso: string): string {
+  const t = new Date(iso).getTime();
+  if (!Number.isFinite(t)) return '';
+  const mins = Math.round((Date.now() - t) / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.round(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.round(hrs / 24);
+  return `${days}d ago`;
+}
 
 export default function HomeScreen() {
   const scheme = useColorScheme();
@@ -19,10 +54,42 @@ export default function HomeScreen() {
   const { session } = useAuth();
   const { profile } = useProfile();
   const { stats, ready } = useProgress();
+  const [catHistory, setCatHistory] = useState<CatSessionHistoryRecord[]>([]);
+
+  useEffect(() => {
+    if (!session) {
+      setCatHistory([]);
+      return;
+    }
+    let cancelled = false;
+    listCatSessionHistory(5)
+      .then((res) => {
+        if (!cancelled) setCatHistory(res.items ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) setCatHistory([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.token]);
 
   const greetingName = profile?.name || session?.user.name;
   const accuracy =
     !ready || stats.accuracyPercent === null ? '—' : `${stats.accuracyPercent}%`;
+
+  const formatCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const q of QUESTIONS) {
+      const f = q.format ?? 'standard';
+      counts[f] = (counts[f] ?? 0) + 1;
+    }
+    return FORMAT_ORDER.map((f) => ({ format: f, count: counts[f] ?? 0 })).filter(
+      (r) => r.count > 0
+    );
+  }, []);
+
+  const recentPractice = ready ? stats.recentSessions.slice(0, 3) : [];
 
   return (
     <ScrollView
@@ -42,42 +109,26 @@ export default function HomeScreen() {
         <Text style={[styles.support, { color: colors.textSecondary }]}>
           Questions, flashcards, and progress in one light clinical study space.
         </Text>
-
-        <View style={styles.pathRow}>
-          <PathPill label="NCLEX-RN" colors={colors} />
-          <PathPill label="Learn" colors={colors} />
-          <PathPill label="Practice" colors={colors} />
-          <PathPill label="Flashcards" colors={colors} />
-        </View>
       </View>
 
       <View style={styles.actions}>
         <Link href="/practice" asChild>
           <PrimaryButton label="Start practice" />
         </Link>
-        <Link href="/flashcards" asChild>
-          <PrimaryButton label="Review flashcards" variant="secondary" />
-        </Link>
-        <Link href="/exam" asChild>
-          <PrimaryButton label="Exam mode" variant="secondary" />
-        </Link>
-        <Link href="/learn" asChild>
-          <PrimaryButton label="Browse topics" variant="secondary" />
-        </Link>
         <View style={styles.secondaryActions}>
-          <Link href="/progress" asChild>
-            <PrimaryButton label="Progress" variant="ghost" style={styles.flexBtn} />
+          <Link href="/exam" asChild>
+            <PrimaryButton label="Exam / CAT" variant="secondary" style={styles.flexBtn} />
           </Link>
-          <Link href="/profile" asChild>
-            <PrimaryButton label="Profile" variant="ghost" style={styles.flexBtn} />
+          <Link href="/flashcards" asChild>
+            <PrimaryButton label="Flashcards" variant="secondary" style={styles.flexBtn} />
           </Link>
         </View>
       </View>
 
       <View style={styles.metaRow}>
         <MetricCard
-          label="Questions"
-          value={String(QUESTIONS.length)}
+          label="Bank"
+          value={QUESTIONS.length.toLocaleString()}
           tone="teal"
           colors={colors}
           glyph="Q"
@@ -89,29 +140,90 @@ export default function HomeScreen() {
           colors={colors}
           glyph="F"
         />
-        <MetricCard
-          label="Accuracy"
-          value={accuracy}
-          tone="purple"
-          colors={colors}
-          glyph="%"
-        />
+        <MetricCard label="Accuracy" value={accuracy} tone="purple" colors={colors} glyph="%" />
+      </View>
+
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.navy }]}>Question bank</Text>
+        <Text style={[styles.sectionSupport, { color: colors.textSecondary }]}>
+          Format mix across the offline bank used for practice.
+        </Text>
+        <View style={styles.formatGrid}>
+          {formatCounts.map((row) => (
+            <View
+              key={row.format}
+              style={[styles.formatCell, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            >
+              <Text style={[styles.formatCount, { color: colors.navy }]}>
+                {row.count.toLocaleString()}
+              </Text>
+              <Text style={[styles.formatLabel, { color: colors.textMuted }]}>
+                {FORMAT_SHORT[row.format]}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={[styles.sectionTitle, { color: colors.navy }]}>Recent sessions</Text>
+        <Text style={[styles.sectionSupport, { color: colors.textSecondary }]}>
+          Latest practice closes and CAT history when signed in.
+        </Text>
+
+        {recentPractice.length === 0 && catHistory.length === 0 ? (
+          <SurfaceCard>
+            <Text style={{ color: colors.textSecondary, ...typography.body }}>
+              No recent sessions yet. Finish a practice set or CAT run to see results here.
+            </Text>
+          </SurfaceCard>
+        ) : (
+          <View style={{ gap: spacing.sm }}>
+            {catHistory.map((h) => (
+              <SurfaceCard key={h.id} style={styles.sessionRow}>
+                <View style={styles.sessionTop}>
+                  <Text style={[styles.sessionTitle, { color: colors.navy }]}>
+                    CAT · {h.prediction.toUpperCase()}
+                  </Text>
+                  <Text style={[styles.sessionWhen, { color: colors.textMuted }]}>
+                    {formatRelative(h.endedAt)}
+                  </Text>
+                </View>
+                <Text style={[styles.sessionMeta, { color: colors.textSecondary }]}>
+                  {h.itemsAdministered} items · {h.correctCount} correct · θ{' '}
+                  {h.finalTheta.toFixed(2)} · SEM {h.finalSem.toFixed(2)}
+                </Text>
+              </SurfaceCard>
+            ))}
+            {recentPractice.map((s) => (
+              <SurfaceCard key={s.id} style={styles.sessionRow}>
+                <View style={styles.sessionTop}>
+                  <Text style={[styles.sessionTitle, { color: colors.navy }]}>Practice</Text>
+                  <Text style={[styles.sessionWhen, { color: colors.textMuted }]}>
+                    {formatRelative(s.endedAt)}
+                  </Text>
+                </View>
+                <Text style={[styles.sessionMeta, { color: colors.textSecondary }]}>
+                  {s.attemptCount} answered · {s.correctCount} correct
+                  {s.attemptCount
+                    ? ` · ${Math.round((s.correctCount / s.attemptCount) * 100)}%`
+                    : ''}
+                </Text>
+              </SurfaceCard>
+            ))}
+          </View>
+        )}
+      </View>
+
+      <View style={[styles.section, styles.bottomLinks]}>
+        <Link href="/learn" asChild>
+          <PrimaryButton label="Browse topics" variant="ghost" />
+        </Link>
+        <Link href="/progress" asChild>
+          <PrimaryButton label="Full progress" variant="ghost" />
+        </Link>
       </View>
     </ScrollView>
-  );
-}
-
-function PathPill({
-  label,
-  colors,
-}: {
-  label: string;
-  colors: (typeof Colors)['light'];
-}) {
-  return (
-    <View style={[styles.pathPill, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <Text style={[styles.pathPillText, { color: colors.navy }]}>{label}</Text>
-    </View>
   );
 }
 
@@ -190,22 +302,6 @@ const styles = StyleSheet.create({
     ...typography.body,
     maxWidth: 320,
   },
-  pathRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    marginTop: spacing.sm,
-  },
-  pathPill: {
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  pathPillText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
   actions: {
     paddingHorizontal: spacing.xl,
     gap: spacing.md,
@@ -234,11 +330,46 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   metaValue: {
-    fontSize: 22,
+    fontSize: 20,
     fontWeight: '700',
   },
   metaLabel: {
     ...typography.caption,
     textAlign: 'center',
   },
+  section: {
+    paddingHorizontal: spacing.xl,
+    gap: spacing.sm,
+  },
+  sectionTitle: { ...typography.heading },
+  sectionSupport: { ...typography.caption, marginBottom: spacing.xs },
+  formatGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  formatCell: {
+    width: '23%',
+    minWidth: 72,
+    flexGrow: 1,
+    borderWidth: 1,
+    borderRadius: radii.md,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    alignItems: 'center',
+    gap: 2,
+  },
+  formatCount: { fontSize: 16, fontWeight: '700' },
+  formatLabel: { ...typography.caption, fontSize: 11 },
+  sessionRow: { gap: spacing.xs },
+  sessionTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  sessionTitle: { fontWeight: '700', fontSize: 15 },
+  sessionWhen: { ...typography.caption },
+  sessionMeta: { ...typography.caption },
+  bottomLinks: { gap: spacing.sm },
 });

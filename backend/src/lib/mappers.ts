@@ -55,21 +55,33 @@ export function mapQuestion(row: {
   id: string;
   system: NursingSystem;
   category?: TopicCategory;
+  format?: string;
   stem: string;
   choices: unknown;
   correctIndex: number;
+  correctIndexes?: number[];
+  matrixGrid?: unknown;
+  clozeData?: unknown;
   rationale: string;
   imageUrl?: string | null;
   difficulty: Difficulty;
 }) {
   const choices = Array.isArray(row.choices) ? (row.choices as string[]) : [];
+  const correctIndexes =
+    row.correctIndexes && row.correctIndexes.length > 0
+      ? row.correctIndexes
+      : [row.correctIndex];
   return {
     id: row.id,
     system: toApiSystem(row.system),
     category: row.category ? toApiTopicCategory(row.category) : null,
+    format: row.format ?? 'standard',
     stem: row.stem,
-    choices: choices as [string, string, string, string],
-    correctIndex: row.correctIndex as 0 | 1 | 2 | 3,
+    choices,
+    correctIndex: row.correctIndex,
+    correctIndexes,
+    matrixGrid: row.matrixGrid ?? null,
+    clozeData: row.clozeData ?? null,
     rationale: row.rationale,
     imageUrl: row.imageUrl ?? null,
     difficulty: toApiDifficulty(row.difficulty),

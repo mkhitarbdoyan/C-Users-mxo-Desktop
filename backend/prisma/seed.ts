@@ -5,6 +5,8 @@ import {
   type TopicCategory,
 } from '@prisma/client';
 
+import { HIGH_YIELD_QUESTIONS } from './seedHighYieldQuestions';
+
 const prisma = new PrismaClient();
 
 type SeedQuestion = {
@@ -27,7 +29,7 @@ type SeedFlashcard = {
   difficulty: Difficulty;
 };
 
-const QUESTIONS: SeedQuestion[] = [
+const BASE_QUESTIONS: SeedQuestion[] = [
   {
     id: 'q-ms-01',
     system: 'med_surg',
@@ -241,6 +243,9 @@ const QUESTIONS: SeedQuestion[] = [
   },
 ];
 
+/** Base bank + original high-yield expansion (deduped against existing stems). */
+const QUESTIONS: SeedQuestion[] = [...BASE_QUESTIONS, ...HIGH_YIELD_QUESTIONS];
+
 const FLASHCARDS: SeedFlashcard[] = [
   {
     id: 'fc-01',
@@ -383,7 +388,9 @@ async function main() {
     });
   }
 
-  console.log(`Seeded ${QUESTIONS.length} questions and ${FLASHCARDS.length} flashcards.`);
+  console.log(
+    `Seeded ${QUESTIONS.length} questions (${BASE_QUESTIONS.length} base + ${HIGH_YIELD_QUESTIONS.length} high-yield) and ${FLASHCARDS.length} flashcards.`
+  );
 }
 
 main()

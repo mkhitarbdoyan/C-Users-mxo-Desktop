@@ -297,6 +297,86 @@ export const TOPIC_GUIDES: TopicGuide[] = [
       },
     ],
   },
+  {
+    id: 'eye',
+    label: 'Eye',
+    blurb: 'Acute vision changes, glaucoma, retinal emergencies, and eye med safety.',
+    conditions: [
+      {
+        id: 'acute-angle-closure',
+        name: 'Acute angle-closure glaucoma',
+        summary: 'Sudden painful red eye with vision loss — emergent IOP crisis.',
+        keyPoints: [
+          'Severe eye pain, halos, headache/nausea, fixed mid-dilated pupil.',
+          'Avoid mydriatics; seek urgent ophthalmology care.',
+        ],
+        nursingPriorities: [
+          'Keep client calm; do not cover pressure on the globe.',
+          'Prepare ordered IOP-lowering meds and urgent consult.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'renal',
+    label: 'Renal',
+    blurb: 'AKI/CKD, electrolytes, dialysis access, and fluid balance.',
+    conditions: [
+      {
+        id: 'hyperkalemia-ckd',
+        name: 'Hyperkalemia in CKD',
+        summary: 'Reduced K+ excretion → cardiac risk; ECG and urgent treatment matter.',
+        keyPoints: [
+          'Peaked T waves, weakness; hold K+-sparing agents.',
+          'Protect heart (calcium), shift K+, remove K+ per protocol.',
+        ],
+        nursingPriorities: [
+          'Continuous cardiac monitoring; verify latest labs.',
+          'Assess dialysis access; never use AV fistula for routine IVs.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'peds',
+    label: 'Pediatrics',
+    blurb: 'Growth, pediatric asthma, medication safety, and age-specific care.',
+    conditions: [
+      {
+        id: 'peds-asthma',
+        name: 'Pediatric asthma exacerbation',
+        summary: 'Assess work of breathing, not wheeze alone; deliver age-fit therapy.',
+        keyPoints: [
+          'Retractions, speaking in short phrases, silent chest = danger.',
+          'Spacer/mask technique; caregiver action-plan teaching.',
+        ],
+        nursingPriorities: [
+          'Oxygen as needed; bronchodilator + systemic steroid per orders.',
+          'Reassess after each treatment; escalate for poor response.',
+        ],
+      },
+    ],
+  },
+  {
+    id: 'ethics',
+    label: 'Ethics',
+    blurb: 'Autonomy, advocacy, consent, confidentiality, and justice in care.',
+    conditions: [
+      {
+        id: 'autonomy-advocacy',
+        name: 'Autonomy and advocacy',
+        summary: 'Capable clients decide; nurses support informed choice and clarity.',
+        keyPoints: [
+          'Respect refusal after capacity and understanding are confirmed.',
+          'Use qualified interpreters; avoid family as sole interpreters for consent.',
+        ],
+        nursingPriorities: [
+          'Clarify goals of care; involve ethics consult when conflict persists.',
+          'Document discussions; protect privacy under HIPAA.',
+        ],
+      },
+    ],
+  },
 ];
 
 export const TOPIC_CATEGORY_IDS = TOPIC_GUIDES.map((t) => t.id);

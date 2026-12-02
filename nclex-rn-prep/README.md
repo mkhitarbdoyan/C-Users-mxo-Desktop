@@ -64,7 +64,7 @@ Copy `.env.example` → `.env` and point `EXPO_PUBLIC_API_URL` at the Express se
 
 ## Learn topics
 
-- **Learn** tab lists clinical categories (cardiac, respiratory, neuro, pharmacology, …)
+- **Learn** tab lists clinical categories (cardiac, respiratory, neuro, pharmacology, maternity, psychiatric, fundamentals, endocrine, eye, renal, peds, ethics)
 - Tap a category → `/learn/[category]` quick-reference conditions (key points + nursing priorities)
 - Also reachable from Home → **Browse topics**
 

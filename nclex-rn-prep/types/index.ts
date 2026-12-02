@@ -15,7 +15,11 @@ export type TopicCategory =
   | 'maternity'
   | 'psychiatric'
   | 'fundamentals'
-  | 'endocrine';
+  | 'endocrine'
+  | 'eye'
+  | 'renal'
+  | 'peds'
+  | 'ethics';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 

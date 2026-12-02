@@ -68,7 +68,7 @@ Health: [http://localhost:4000/health](http://localhost:4000/health)
 
 `GET /api/questions` and `POST /api/exams/start` accept:
 
-- **categories** — clinical topics: `cardiac`, `respiratory`, `neuro`, `pharmacology`, `maternity`, `psychiatric`, `fundamentals`, `endocrine` (comma-separated or array)
+- **categories** — clinical topics: `cardiac`, `respiratory`, `neuro`, `pharmacology`, `maternity`, `psychiatric`, `fundamentals`, `endocrine`, `eye`, `renal`, `peds`, `ethics` (comma-separated or array)
 - **difficulties** — `easy`, `medium`, `hard`
 - **systems** — broader nursing systems: `med-surg`, `pharmacology`, …
 

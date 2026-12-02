@@ -8,7 +8,11 @@ export type ApiTopicCategory =
   | 'maternity'
   | 'psychiatric'
   | 'fundamentals'
-  | 'endocrine';
+  | 'endocrine'
+  | 'eye'
+  | 'renal'
+  | 'peds'
+  | 'ethics';
 
 export const TOPIC_CATEGORIES: ApiTopicCategory[] = [
   'cardiac',
@@ -19,6 +23,10 @@ export const TOPIC_CATEGORIES: ApiTopicCategory[] = [
   'psychiatric',
   'fundamentals',
   'endocrine',
+  'eye',
+  'renal',
+  'peds',
+  'ethics',
 ];
 
 export const TOPIC_CATEGORY_LABELS: Record<ApiTopicCategory, string> = {
@@ -30,6 +38,10 @@ export const TOPIC_CATEGORY_LABELS: Record<ApiTopicCategory, string> = {
   psychiatric: 'Psychiatric',
   fundamentals: 'Fundamentals',
   endocrine: 'Endocrine',
+  eye: 'Eye',
+  renal: 'Renal',
+  peds: 'Pediatrics',
+  ethics: 'Ethics',
 };
 
 export const TOPIC_CATEGORY_BLURBS: Record<ApiTopicCategory, string> = {
@@ -41,6 +53,10 @@ export const TOPIC_CATEGORY_BLURBS: Record<ApiTopicCategory, string> = {
   psychiatric: 'Mood, psychosis, safety, and therapeutic communication.',
   fundamentals: 'Infection control, injections, and core nursing skills.',
   endocrine: 'Diabetes, thyroid, and hormone-related emergencies.',
+  eye: 'Acute vision changes, glaucoma, retinal emergencies, and eye med safety.',
+  renal: 'AKI/CKD, electrolytes, dialysis access, and fluid balance.',
+  peds: 'Growth, pediatric asthma, medication safety, and age-specific care.',
+  ethics: 'Autonomy, advocacy, consent, confidentiality, and justice in care.',
 };
 
 export function toDbTopicCategory(value: string): TopicCategory | null {

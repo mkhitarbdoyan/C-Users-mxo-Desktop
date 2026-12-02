@@ -9,6 +9,10 @@ export const TOPIC_CATEGORIES: TopicCategory[] = [
   'psychiatric',
   'fundamentals',
   'endocrine',
+  'eye',
+  'renal',
+  'peds',
+  'ethics',
 ];
 
 export const TOPIC_CATEGORY_LABELS: Record<TopicCategory, string> = {
@@ -20,6 +24,10 @@ export const TOPIC_CATEGORY_LABELS: Record<TopicCategory, string> = {
   psychiatric: 'Psychiatric',
   fundamentals: 'Fundamentals',
   endocrine: 'Endocrine',
+  eye: 'Eye',
+  renal: 'Renal',
+  peds: 'Pediatrics',
+  ethics: 'Ethics',
 };
 
 export const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard'];

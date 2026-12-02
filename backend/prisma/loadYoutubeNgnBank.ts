@@ -16,23 +16,32 @@ export type NgnBankQuestion = {
   difficulty: Difficulty;
 };
 
-/** Load all youtube-ngn-batch-*.json files from prisma/data. */
-export function loadYoutubeNgnBank(): NgnBankQuestion[] {
+const BATCH_RE =
+  /^(youtube-ngn|openrn|nurseslabs-inspired)-batch-\d+\.json$/;
+
+function dataDir(): string | undefined {
   const dirCandidates = [
     path.join(__dirname, 'data'),
     path.join(process.cwd(), 'prisma', 'data'),
     path.join(process.cwd(), 'backend', 'prisma', 'data'),
   ];
-  const dir = dirCandidates.find((d) => fs.existsSync(d));
+  return dirCandidates.find((d) => fs.existsSync(d));
+}
+
+function sortBatchNames(a: string, b: string): number {
+  const pa = a.split('-batch-')[0];
+  const pb = b.split('-batch-')[0];
+  if (pa !== pb) return pa.localeCompare(pb);
+  const na = Number(a.match(/(\d+)\.json$/)?.[1] ?? 0);
+  const nb = Number(b.match(/(\d+)\.json$/)?.[1] ?? 0);
+  return na - nb;
+}
+
+/** Load generated JSON banks: youtube-ngn, openrn, nurseslabs-inspired. */
+export function loadYoutubeNgnBank(): NgnBankQuestion[] {
+  const dir = dataDir();
   if (!dir) return [];
-  const files = fs
-    .readdirSync(dir)
-    .filter((f) => /^youtube-ngn-batch-\d+\.json$/.test(f))
-    .sort((a, b) => {
-      const na = Number(a.match(/\d+/)?.[0] ?? 0);
-      const nb = Number(b.match(/\d+/)?.[0] ?? 0);
-      return na - nb;
-    });
+  const files = fs.readdirSync(dir).filter((f) => BATCH_RE.test(f)).sort(sortBatchNames);
   const items: NgnBankQuestion[] = [];
   for (const f of files) {
     const raw = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as NgnBankQuestion[];

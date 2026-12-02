@@ -1,5 +1,7 @@
 import type { Question } from '@/types';
 
+import { NURSESLABS_INSPIRED_BANK } from './loadNurseslabsInspiredBank';
+import { OPENRN_BANK } from './loadOpenRnBank';
 import { YOUTUBE_NGN_BANK } from './loadYoutubeNgnBank';
 import { YOUTUBE_INSPIRED_QUESTIONS } from './youtubeInspiredQuestions';
 
@@ -222,4 +224,6 @@ export const QUESTIONS: Question[] = [
   ...BASE_QUESTIONS,
   ...YOUTUBE_INSPIRED_QUESTIONS,
   ...YOUTUBE_NGN_BANK,
+  ...OPENRN_BANK,
+  ...NURSESLABS_INSPIRED_BANK,
 ];

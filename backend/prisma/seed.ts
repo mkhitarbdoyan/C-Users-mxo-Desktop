@@ -417,7 +417,7 @@ async function main() {
   }
 
   console.log(
-    `Seeded ${QUESTIONS.length} questions (${BASE_QUESTIONS.length} base + ${HIGH_YIELD_QUESTIONS.length} high-yield + ${YOUTUBE_INSPIRED_QUESTIONS.length} youtube-inspired + ${YOUTUBE_NGN_BANK.length} ngn-bank) and ${FLASHCARDS.length} flashcards.`
+    `Seeded ${QUESTIONS.length} questions (${BASE_QUESTIONS.length} base + ${HIGH_YIELD_QUESTIONS.length} high-yield + ${YOUTUBE_INSPIRED_QUESTIONS.length} youtube-inspired + ${YOUTUBE_NGN_BANK.length} generated-json-bank) and ${FLASHCARDS.length} flashcards.`
   );
 }
 

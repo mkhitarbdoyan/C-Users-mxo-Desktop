@@ -3,6 +3,7 @@ import type { Question } from '@/types';
 import { NURSESLABS_INSPIRED_BANK } from './loadNurseslabsInspiredBank';
 import { OPENRN_BANK } from './loadOpenRnBank';
 import { YOUTUBE_NGN_BANK } from './loadYoutubeNgnBank';
+import { MATRIX_CLOZE_QUESTIONS } from './matrixClozeQuestions';
 import { YOUTUBE_INSPIRED_QUESTIONS } from './youtubeInspiredQuestions';
 
 /**
@@ -226,4 +227,5 @@ export const QUESTIONS: Question[] = [
   ...YOUTUBE_NGN_BANK,
   ...OPENRN_BANK,
   ...NURSESLABS_INSPIRED_BANK,
+  ...MATRIX_CLOZE_QUESTIONS,
 ];

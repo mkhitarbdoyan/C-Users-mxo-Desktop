@@ -8,6 +8,7 @@ import {
 
 import { loadYoutubeNgnBank } from './loadYoutubeNgnBank';
 import { HIGH_YIELD_QUESTIONS } from './seedHighYieldQuestions';
+import { MATRIX_CLOZE_QUESTIONS } from './seedMatrixClozeQuestions';
 import { YOUTUBE_INSPIRED_QUESTIONS } from './seedYoutubeInspiredQuestions';
 
 const YOUTUBE_NGN_BANK = loadYoutubeNgnBank();
@@ -23,6 +24,8 @@ type SeedQuestion = {
   choices: string[];
   correctIndex: number;
   correctIndexes?: number[];
+  matrixGrid?: unknown;
+  clozeData?: unknown;
   rationale: string;
   imageUrl?: string | null;
   difficulty: Difficulty;
@@ -255,17 +258,23 @@ function withFormatDefaults(q: SeedQuestion): Required<
 > &
   SeedQuestion {
   const format = q.format ?? 'standard';
+  const keepEmptyIndexes = format === 'matrix' || format === 'cloze';
   const correctIndexes =
-    q.correctIndexes && q.correctIndexes.length > 0 ? q.correctIndexes : [q.correctIndex];
+    q.correctIndexes && q.correctIndexes.length > 0
+      ? q.correctIndexes
+      : keepEmptyIndexes
+        ? []
+        : [q.correctIndex];
   return { ...q, format, correctIndexes };
 }
 
-/** Base + high-yield + hand youtube-inspired + generated NGN bank JSON. */
+/** Base + high-yield + hand youtube-inspired + generated NGN bank JSON + matrix/cloze. */
 const QUESTIONS: SeedQuestion[] = [
   ...BASE_QUESTIONS,
   ...HIGH_YIELD_QUESTIONS,
   ...YOUTUBE_INSPIRED_QUESTIONS,
   ...YOUTUBE_NGN_BANK,
+  ...MATRIX_CLOZE_QUESTIONS,
 ].map(withFormatDefaults);
 
 const FLASHCARDS: SeedFlashcard[] = [
@@ -383,6 +392,8 @@ async function main() {
         correctIndex: q.correctIndex,
         correctIndexes:
           q.correctIndexes && q.correctIndexes.length > 0 ? q.correctIndexes : [q.correctIndex],
+        matrixGrid: q.matrixGrid ?? undefined,
+        clozeData: q.clozeData ?? undefined,
         rationale: q.rationale,
         imageUrl: q.imageUrl ?? null,
         difficulty: q.difficulty,
@@ -396,6 +407,8 @@ async function main() {
         correctIndex: q.correctIndex,
         correctIndexes:
           q.correctIndexes && q.correctIndexes.length > 0 ? q.correctIndexes : [q.correctIndex],
+        matrixGrid: q.matrixGrid ?? undefined,
+        clozeData: q.clozeData ?? undefined,
         rationale: q.rationale,
         imageUrl: q.imageUrl ?? null,
         difficulty: q.difficulty,
@@ -417,7 +430,7 @@ async function main() {
   }
 
   console.log(
-    `Seeded ${QUESTIONS.length} questions (${BASE_QUESTIONS.length} base + ${HIGH_YIELD_QUESTIONS.length} high-yield + ${YOUTUBE_INSPIRED_QUESTIONS.length} youtube-inspired + ${YOUTUBE_NGN_BANK.length} generated-json-bank) and ${FLASHCARDS.length} flashcards.`
+    `Seeded ${QUESTIONS.length} questions (${BASE_QUESTIONS.length} base + ${HIGH_YIELD_QUESTIONS.length} high-yield + ${YOUTUBE_INSPIRED_QUESTIONS.length} youtube-inspired + ${YOUTUBE_NGN_BANK.length} generated-json-bank + ${MATRIX_CLOZE_QUESTIONS.length} matrix/cloze) and ${FLASHCARDS.length} flashcards.`
   );
 }
 

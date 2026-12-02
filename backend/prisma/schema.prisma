@@ -44,6 +44,8 @@ enum QuestionFormat {
   ordered
   bowtie
   trend
+  matrix
+  cloze
 }
 
 enum AuthProvider {
@@ -94,6 +96,17 @@ model Question {
   correctIndex Int
   /** SATA/ordered/bow-tie: all correct choice indices (ordered = sequence). */
   correctIndexes Int[]        @default([])
+  /**
+   * Matrix/grid NGN item: { rows: string[], columns: string[], correctCells: [row,col][] }.
+   * Null for non-matrix formats.
+   */
+  matrixGrid   Json?
+  /**
+   * Cloze (drop-down) NGN item:
+   * { template: string with {{0}}/{{1}} blanks, blanks: { options: string[], correctIndex: number }[] }.
+   * Null for non-cloze formats.
+   */
+  clozeData    Json?
   rationale    String
   /** Optional clinical image shown during exam / explanations. */
   imageUrl     String?

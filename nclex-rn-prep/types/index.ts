@@ -24,7 +24,34 @@ export type TopicCategory =
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
 /** Practice item format (traditional + NGN-style scaffolding). */
-export type QuestionFormat = 'standard' | 'sata' | 'ordered' | 'bowtie' | 'trend';
+export type QuestionFormat =
+  | 'standard'
+  | 'sata'
+  | 'ordered'
+  | 'bowtie'
+  | 'trend'
+  | 'matrix'
+  | 'cloze';
+
+/** Matrix/grid NGN: select correct cells across rows × columns. */
+export type MatrixGrid = {
+  rows: string[];
+  columns: string[];
+  /** Pairs of [rowIndex, columnIndex] that are correct. */
+  correctCells: [number, number][];
+};
+
+/** One cloze blank with drop-down options. */
+export type ClozeBlank = {
+  options: string[];
+  correctIndex: number;
+};
+
+/** Cloze/drop-down NGN: template with {{0}}, {{1}}, … blanks. */
+export type ClozeData = {
+  template: string;
+  blanks: ClozeBlank[];
+};
 
 export type Question = {
   id: string;
@@ -33,12 +60,16 @@ export type Question = {
   format?: QuestionFormat;
   difficulty?: Difficulty;
   stem: string;
-  /** Four or more options depending on format. */
+  /** Four or more options depending on format (may be empty for matrix/cloze). */
   choices: string[];
   /** Primary/single correct index for standard items. */
   correctIndex: number;
   /** SATA / ordered / bow-tie correct indices (ordered = sequence). */
   correctIndexes?: number[];
+  /** Present when format is matrix. */
+  matrixGrid?: MatrixGrid | null;
+  /** Present when format is cloze. */
+  clozeData?: ClozeData | null;
   rationale: string;
   /** Optional clinical image (shown mid-exam; key still blinded). */
   imageUrl?: string | null;

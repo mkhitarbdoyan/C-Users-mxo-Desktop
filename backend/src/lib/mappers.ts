@@ -60,6 +60,8 @@ export function mapQuestion(row: {
   choices: unknown;
   correctIndex: number;
   correctIndexes?: number[];
+  matrixGrid?: unknown;
+  clozeData?: unknown;
   rationale: string;
   imageUrl?: string | null;
   difficulty: Difficulty;
@@ -78,6 +80,8 @@ export function mapQuestion(row: {
     choices,
     correctIndex: row.correctIndex,
     correctIndexes,
+    matrixGrid: row.matrixGrid ?? null,
+    clozeData: row.clozeData ?? null,
     rationale: row.rationale,
     imageUrl: row.imageUrl ?? null,
     difficulty: toApiDifficulty(row.difficulty),

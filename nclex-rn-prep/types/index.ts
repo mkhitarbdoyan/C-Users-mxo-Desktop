@@ -128,6 +128,12 @@ export type UserProfileInput = {
   preferredCategories: NursingSystem[];
 };
 
+export type {
+  CatDifficultyTrajectoryPoint,
+  CatPrediction,
+  CatSessionHistoryRecord,
+} from './catHistory';
+
 export type AuthProviderId = 'email' | 'google';
 
 export type AuthUser = {

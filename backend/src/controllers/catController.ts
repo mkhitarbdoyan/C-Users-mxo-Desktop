@@ -11,6 +11,7 @@ import {
   type CatPoolItem,
   type CatState,
 } from '../lib/catEngine';
+import { mapCatSessionHistory, recordCatSessionHistory } from '../lib/catSessionHistory';
 import { mapQuestion } from '../lib/mappers';
 import { prisma } from '../lib/prisma';
 import { toDbTopicCategory } from '../lib/topics';
@@ -359,6 +360,11 @@ export async function answerCat(req: AuthenticatedRequest, res: Response): Promi
     },
   });
 
+  let history = null;
+  if (nextState.stopped) {
+    history = await recordCatSessionHistory(updated);
+  }
+
   res.json({
     ...serializeCat(updated, nextQuestion, { reveal: nextState.stopped }),
     lastAnswer: {
@@ -367,6 +373,7 @@ export async function answerCat(req: AuthenticatedRequest, res: Response): Promi
       theta: nextState.theta,
       sem: nextState.sem,
     },
+    history,
   });
 }
 
@@ -388,7 +395,7 @@ export async function endCat(req: AuthenticatedRequest, res: Response): Promise<
       data: {
         status: 'submitted',
         endedAt: new Date(),
-        stopReason: 'max_items',
+        stopReason: session.stopReason ?? 'ended_by_user',
         prediction,
         currentQuestionId: null,
       },
@@ -396,9 +403,57 @@ export async function endCat(req: AuthenticatedRequest, res: Response): Promise<
         items: { orderBy: { orderIndex: 'asc' }, include: { question: true } },
       },
     });
-    res.json(serializeCat(updated, null, { reveal: true }));
+    const history = await recordCatSessionHistory(updated);
+    res.json({ ...serializeCat(updated, null, { reveal: true }), history });
     return;
   }
 
-  res.json(serializeCat(session, null, { reveal: true }));
+  const history = await recordCatSessionHistory(session);
+  res.json({ ...serializeCat(session, null, { reveal: true }), history });
+}
+
+/**
+ * Explicit write of a finished CAT session into CatSessionHistory
+ * (idempotent). Prefer automatic write on end/auto-stop; this exists for
+ * retries / backfill of the readiness data-collection layer.
+ */
+export async function writeCatSessionHistory(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  if (!req.auth) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+
+  const session = await loadCat(req.params.id, req.auth.sub);
+  if (!session) {
+    res.status(404).json({ error: 'CAT session not found' });
+    return;
+  }
+  if (session.status === 'in_progress') {
+    res.status(409).json({ error: 'CAT session must be ended before recording history' });
+    return;
+  }
+
+  const history = await recordCatSessionHistory(session);
+  res.status(201).json(history);
+}
+
+export async function listCatSessionHistory(
+  req: AuthenticatedRequest,
+  res: Response
+): Promise<void> {
+  if (!req.auth) {
+    res.status(401).json({ error: 'Unauthorized' });
+    return;
+  }
+
+  const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+  const rows = await prisma.catSessionHistory.findMany({
+    where: { userId: req.auth.sub },
+    orderBy: { endedAt: 'desc' },
+    take: limit,
+  });
+  res.json({ items: rows.map(mapCatSessionHistory) });
 }

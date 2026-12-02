@@ -96,6 +96,7 @@ model User {
   reviewSchedules  ReviewSchedule[]
   examSessions     ExamSession[]
   catSessions      CatSession[]
+  catSessionHistories CatSessionHistory[]
 }
 
 model Question {
@@ -185,8 +186,50 @@ model CatSession {
 
   user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   items CatItem[]
+  history CatSessionHistory?
 
   @@index([userId, startedAt])
+}
+
+/**
+ * Immutable CAT session summary for future readiness-predictor training.
+ * Written once when a CAT session ends (auto-stop or explicit end).
+ * Does not store the regression model — collection layer only.
+ */
+model CatSessionHistory {
+  id              String        @id @default(uuid())
+  userId          String
+  catSessionId    String        @unique
+  /** Ability at session start (usually 0). */
+  initialTheta    Float
+  /** Final ability estimate θ. */
+  finalTheta      Float
+  /** Final standard error of measurement. */
+  finalSem        Float
+  passCut         Float
+  itemsAdministered Int
+  correctCount    Int
+  minItems        Int
+  maxItems        Int
+  /** Pass/fail/indeterminate outcome used for future labeling. */
+  prediction      CatPrediction
+  stopReason      String?
+  /**
+   * Difficulty / ability trajectory for the session, e.g.
+   * [{ orderIndex, questionId, b, correct, thetaBefore, thetaAfter }].
+   */
+  difficultyTrajectory Json
+  /** Optional topic filter snapshot. */
+  categoryFilter  String[]      @default([])
+  startedAt       DateTime
+  endedAt         DateTime
+  createdAt       DateTime      @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  catSession CatSession @relation(fields: [catSessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId, endedAt])
+  @@index([userId, prediction, endedAt])
 }
 
 model CatItem {

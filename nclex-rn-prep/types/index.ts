@@ -23,15 +23,22 @@ export type TopicCategory =
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
+/** Practice item format (traditional + NGN-style scaffolding). */
+export type QuestionFormat = 'standard' | 'sata' | 'ordered' | 'bowtie' | 'trend';
+
 export type Question = {
   id: string;
   system: NursingSystem;
   category?: TopicCategory;
+  format?: QuestionFormat;
   difficulty?: Difficulty;
   stem: string;
-  choices: [string, string, string, string];
-  /** Zero-based index of the correct choice. */
-  correctIndex: 0 | 1 | 2 | 3;
+  /** Four or more options depending on format. */
+  choices: string[];
+  /** Primary/single correct index for standard items. */
+  correctIndex: number;
+  /** SATA / ordered / bow-tie correct indices (ordered = sequence). */
+  correctIndexes?: number[];
   rationale: string;
   /** Optional clinical image (shown mid-exam; key still blinded). */
   imageUrl?: string | null;

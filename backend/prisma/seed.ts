@@ -2,10 +2,12 @@ import {
   PrismaClient,
   type Difficulty,
   type NursingSystem,
+  type QuestionFormat,
   type TopicCategory,
 } from '@prisma/client';
 
 import { HIGH_YIELD_QUESTIONS } from './seedHighYieldQuestions';
+import { YOUTUBE_INSPIRED_QUESTIONS } from './seedYoutubeInspiredQuestions';
 
 const prisma = new PrismaClient();
 
@@ -13,9 +15,11 @@ type SeedQuestion = {
   id: string;
   system: NursingSystem;
   category: TopicCategory;
+  format?: QuestionFormat;
   stem: string;
-  choices: [string, string, string, string];
+  choices: string[];
   correctIndex: number;
+  correctIndexes?: number[];
   rationale: string;
   imageUrl?: string | null;
   difficulty: Difficulty;
@@ -243,8 +247,22 @@ const BASE_QUESTIONS: SeedQuestion[] = [
   },
 ];
 
-/** Base bank + original high-yield expansion (deduped against existing stems). */
-const QUESTIONS: SeedQuestion[] = [...BASE_QUESTIONS, ...HIGH_YIELD_QUESTIONS];
+function withFormatDefaults(q: SeedQuestion): Required<
+  Pick<SeedQuestion, 'format' | 'correctIndexes'>
+> &
+  SeedQuestion {
+  const format = q.format ?? 'standard';
+  const correctIndexes =
+    q.correctIndexes && q.correctIndexes.length > 0 ? q.correctIndexes : [q.correctIndex];
+  return { ...q, format, correctIndexes };
+}
+
+/** Base bank + high-yield + YouTube-theme original expansion. */
+const QUESTIONS: SeedQuestion[] = [
+  ...BASE_QUESTIONS,
+  ...HIGH_YIELD_QUESTIONS,
+  ...YOUTUBE_INSPIRED_QUESTIONS,
+].map(withFormatDefaults);
 
 const FLASHCARDS: SeedFlashcard[] = [
   {
@@ -355,9 +373,12 @@ async function main() {
         id: q.id,
         system: q.system,
         category: q.category,
+        format: q.format ?? 'standard',
         stem: q.stem,
         choices: q.choices,
         correctIndex: q.correctIndex,
+        correctIndexes:
+          q.correctIndexes && q.correctIndexes.length > 0 ? q.correctIndexes : [q.correctIndex],
         rationale: q.rationale,
         imageUrl: q.imageUrl ?? null,
         difficulty: q.difficulty,
@@ -365,9 +386,12 @@ async function main() {
       update: {
         system: q.system,
         category: q.category,
+        format: q.format ?? 'standard',
         stem: q.stem,
         choices: q.choices,
         correctIndex: q.correctIndex,
+        correctIndexes:
+          q.correctIndexes && q.correctIndexes.length > 0 ? q.correctIndexes : [q.correctIndex],
         rationale: q.rationale,
         imageUrl: q.imageUrl ?? null,
         difficulty: q.difficulty,
@@ -389,7 +413,7 @@ async function main() {
   }
 
   console.log(
-    `Seeded ${QUESTIONS.length} questions (${BASE_QUESTIONS.length} base + ${HIGH_YIELD_QUESTIONS.length} high-yield) and ${FLASHCARDS.length} flashcards.`
+    `Seeded ${QUESTIONS.length} questions (${BASE_QUESTIONS.length} base + ${HIGH_YIELD_QUESTIONS.length} high-yield + ${YOUTUBE_INSPIRED_QUESTIONS.length} youtube-inspired) and ${FLASHCARDS.length} flashcards.`
   );
 }
 

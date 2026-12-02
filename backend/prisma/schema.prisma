@@ -37,6 +37,15 @@ enum TopicCategory {
   ethics
 }
 
+/** Practice item format (traditional + NGN-style scaffolding). */
+enum QuestionFormat {
+  standard
+  sata
+  ordered
+  bowtie
+  trend
+}
+
 enum AuthProvider {
   email
   google
@@ -78,9 +87,13 @@ model Question {
   system       NursingSystem
   /** Clinical topic for filtering (cardiac, respiratory, neuro, …). */
   category     TopicCategory  @default(fundamentals)
+  format       QuestionFormat @default(standard)
   stem         String
   choices      Json
+  /** Primary/single index for standard items (legacy clients). */
   correctIndex Int
+  /** SATA/ordered/bow-tie: all correct choice indices (ordered = sequence). */
+  correctIndexes Int[]        @default([])
   rationale    String
   /** Optional clinical image shown during exam / explanations. */
   imageUrl     String?
@@ -92,6 +105,7 @@ model Question {
 
   @@index([category, difficulty])
   @@index([system, difficulty])
+  @@index([format])
 }
 
 model ExamSession {

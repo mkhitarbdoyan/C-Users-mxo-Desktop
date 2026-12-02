@@ -1,4 +1,5 @@
 import { apiRequest } from '@/lib/api/client';
+import type { CatSessionHistoryRecord } from '@/types/catHistory';
 import type { Question } from '@/types';
 
 export type CatSessionView = {
@@ -58,8 +59,25 @@ export function answerCat(
 }
 
 export function endCat(sessionId: string) {
-  return apiRequest<CatSessionView>(`/api/cat/${sessionId}/end`, {
+  return apiRequest<CatSessionView & { history?: CatSessionHistoryRecord }>(
+    `/api/cat/${sessionId}/end`,
+    {
+      method: 'POST',
+      body: {},
+    }
+  );
+}
+
+/** Explicit idempotent write of a finished CAT session into history. */
+export function writeCatSessionHistory(sessionId: string) {
+  return apiRequest<CatSessionHistoryRecord>(`/api/cat/${sessionId}/history`, {
     method: 'POST',
     body: {},
   });
+}
+
+export function listCatSessionHistory(limit = 20) {
+  return apiRequest<{ items: CatSessionHistoryRecord[] }>(
+    `/api/cat/history?limit=${encodeURIComponent(String(limit))}`
+  );
 }

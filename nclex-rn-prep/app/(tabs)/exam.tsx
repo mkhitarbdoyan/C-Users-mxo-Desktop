@@ -68,8 +68,8 @@ export default function ExamLobbyScreen() {
     >
       <Text style={[styles.title, { color: colors.navy }]}>Exam mode</Text>
       <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-        Timed NCLEX-style practice with flagging, review before submit, a score report, and AI
-        explanations after each answer.
+        Timed fixed exams with a jump strip for unanswered or flagged items, plus adaptive CAT
+        practice with live ability and stability indicators.
       </Text>
 
       <SurfaceCard style={{ gap: spacing.md }}>

@@ -58,8 +58,12 @@ Copy `.env.example` → `.env` and point `EXPO_PUBLIC_API_URL` at the Express se
 ## Auth
 
 - Register / sign in with email + password against the backend
-- **Continue with Google** opens the backend OAuth URL in a browser session and stores the returned JWT
-- Requires `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` on the API (see `../backend/README.md`)
+- **Continue with Google** (login + register):
+  - **Development / production builds:** `@react-native-google-signin/google-signin` → Google ID token → `POST /api/auth/google/id-token`
+  - **Expo Go / web:** browser OAuth deep-link fallback (needs `GOOGLE_CLIENT_SECRET` on the API)
+- Set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` (Web client) in `.env`; optional `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`
+- API needs matching `GOOGLE_CLIENT_ID` (and optional iOS/Android audiences) — see `../backend/README.md`
+- Native Sign-In requires a **development build** (`npx expo prebuild` + `npx expo run:ios|android` or EAS). It cannot run in Expo Go.
 - Session JWT is stored on device; Sign out is on the Profile tab
 
 ## Learn topics
@@ -93,9 +97,9 @@ Copy `.env.example` → `.env` and point `EXPO_PUBLIC_API_URL` at the Express se
 | Practice / Flashcards / Progress | Ready (local content still embedded for practice tabs) |
 | Category + difficulty filters | Ready |
 | Backend email auth + JWT | Ready |
-| Google OAuth (browser session) | Ready (needs Google Cloud credentials) |
+| Google OAuth (browser session) | Ready (Expo Go / web fallback; needs Google Cloud credentials) |
 | Exam mode (timed + AI explain) | Ready |
-| Native Google Sign-In SDK | Optional via `POST /api/auth/google/id-token` (not wired in UI) |
+| Native Google Sign-In SDK | Ready (dev build + `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` → `POST /api/auth/google/id-token`) |
 
 ## Typecheck
 

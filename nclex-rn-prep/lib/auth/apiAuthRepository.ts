@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Linking from 'expo-linking';
+import { Platform } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 
 import {
@@ -10,6 +11,11 @@ import {
   setStoredToken,
 } from '@/lib/api/client';
 import type { AuthRepository } from '@/lib/auth/AuthRepository';
+import {
+  canUseNativeGoogleSignIn,
+  signInWithNativeGoogle,
+  signOutNativeGoogle,
+} from '@/lib/auth/googleNativeSignIn';
 import type { AuthSession, AuthUser, LoginInput, RegisterInput } from '@/types';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -58,6 +64,50 @@ function parseQueryParam(url: string, key: string): string | null {
   }
   const match = new RegExp(`[?&#]${key}=([^&#]*)`).exec(url);
   return match ? decodeURIComponent(match[1]) : null;
+}
+
+/** Exchange a Google ID token for our API session (native Sign-In path). */
+export async function exchangeGoogleIdToken(idToken: string): Promise<AuthSession> {
+  const data = await apiRequest<ApiAuthResponse>('/api/auth/google/id-token', {
+    method: 'POST',
+    body: { idToken },
+    skipAuth: true,
+  });
+  const session = toSession(data.token, data.user);
+  await persistSession(session);
+  return session;
+}
+
+async function signInWithGoogleBrowser(): Promise<AuthSession> {
+  const redirectUri = Linking.createURL('auth/google');
+  const start = await apiRequest<{ authorizationUrl: string }>(
+    `/api/auth/google?redirect_uri=${encodeURIComponent(redirectUri)}`,
+    { skipAuth: true }
+  );
+
+  const result = await WebBrowser.openAuthSessionAsync(start.authorizationUrl, redirectUri);
+  if (result.type !== 'success' || !('url' in result) || !result.url) {
+    throw new Error('Google sign-in was cancelled');
+  }
+
+  const oauthError = parseQueryParam(result.url, 'error');
+  if (oauthError) {
+    throw new Error(oauthError);
+  }
+
+  const token = parseQueryParam(result.url, 'token');
+  if (!token) {
+    throw new Error('Google sign-in did not return a session token');
+  }
+
+  const data = await apiRequest<ApiAuthResponse>('/api/auth/session', {
+    method: 'POST',
+    body: { token },
+    skipAuth: true,
+  });
+  const session = toSession(data.token, data.user);
+  await persistSession(session);
+  return session;
 }
 
 export function createApiAuthRepository(): AuthRepository {
@@ -113,38 +163,23 @@ export function createApiAuthRepository(): AuthRepository {
     },
 
     async signInWithGoogle() {
-      const redirectUri = Linking.createURL('auth/google');
-      const start = await apiRequest<{ authorizationUrl: string }>(
-        `/api/auth/google?redirect_uri=${encodeURIComponent(redirectUri)}`,
-        { skipAuth: true }
-      );
-
-      const result = await WebBrowser.openAuthSessionAsync(start.authorizationUrl, redirectUri);
-      if (result.type !== 'success' || !('url' in result) || !result.url) {
-        throw new Error('Google sign-in was cancelled');
+      // Prefer native SDK → POST /api/auth/google/id-token on iOS/Android dev builds.
+      // Fall back to browser OAuth on web / Expo Go / missing native client config.
+      if (canUseNativeGoogleSignIn()) {
+        const { idToken } = await signInWithNativeGoogle();
+        return exchangeGoogleIdToken(idToken);
       }
 
-      const oauthError = parseQueryParam(result.url, 'error');
-      if (oauthError) {
-        throw new Error(oauthError);
+      if (Platform.OS !== 'web' && process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim()) {
+        // Client ID is set but we're in Expo Go — native module unavailable.
+        // Browser OAuth still works for local testing.
       }
 
-      const token = parseQueryParam(result.url, 'token');
-      if (!token) {
-        throw new Error('Google sign-in did not return a session token');
-      }
-
-      const data = await apiRequest<ApiAuthResponse>('/api/auth/session', {
-        method: 'POST',
-        body: { token },
-        skipAuth: true,
-      });
-      const session = toSession(data.token, data.user);
-      await persistSession(session);
-      return session;
+      return signInWithGoogleBrowser();
     },
 
     async logout() {
+      await signOutNativeGoogle();
       await clearStoredToken();
       await AsyncStorage.removeItem(SESSION_KEY);
     },

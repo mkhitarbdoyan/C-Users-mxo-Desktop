@@ -9,7 +9,10 @@ export interface AuthRepository {
   getSession(): Promise<AuthSession | null>;
   register(input: RegisterInput): Promise<AuthSession>;
   login(input: LoginInput): Promise<AuthSession>;
-  /** Google OAuth via backend authorization URL + deep-link callback JWT. */
+  /**
+   * Google sign-in: native SDK → `POST /api/auth/google/id-token` on iOS/Android
+   * development builds; browser OAuth deep-link fallback on web / Expo Go.
+   */
   signInWithGoogle(): Promise<AuthSession>;
   logout(): Promise<void>;
 }

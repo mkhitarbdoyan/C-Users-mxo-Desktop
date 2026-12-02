@@ -7,6 +7,7 @@ import {
   buildGoogleAuthorizationUrl,
   exchangeCodeForTokens,
   fetchGoogleUserProfile,
+  getGoogleIdTokenAudiences,
   getGoogleOAuthConfig,
   isAllowedMobileRedirectUri,
   signOAuthState,
@@ -267,13 +268,14 @@ export async function googleAuthCallback(req: Request, res: Response): Promise<v
 /**
  * Alternate mobile path: verify a Google ID token (native SDK) and issue our JWT.
  * Body: { idToken: string }
+ * Native Sign-In only needs audience client IDs (no client secret).
  */
 export async function googleAuthWithIdToken(req: Request, res: Response): Promise<void> {
-  const config = getGoogleOAuthConfig();
-  if (!config) {
+  const audiences = getGoogleIdTokenAudiences();
+  if (audiences.length === 0) {
     res.status(503).json({
       error:
-        'Google OAuth is not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on the API.',
+        'Google ID token auth is not configured. Set GOOGLE_CLIENT_ID (Web client) and optionally GOOGLE_IOS_CLIENT_ID / GOOGLE_ANDROID_CLIENT_ID.',
     });
     return;
   }
@@ -288,7 +290,7 @@ export async function googleAuthWithIdToken(req: Request, res: Response): Promis
   }
 
   try {
-    const profile = await verifyGoogleIdToken(idToken, config.clientId);
+    const profile = await verifyGoogleIdToken(idToken, audiences);
     const user = await upsertGoogleUser(profile);
     const token = issueToken(user.id, user.email);
     res.json({ token, user: toPublicUser(user) });

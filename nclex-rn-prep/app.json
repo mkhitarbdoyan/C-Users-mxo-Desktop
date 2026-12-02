@@ -9,10 +9,12 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.nclexrnprep.app"
+      "bundleIdentifier": "com.nclexrnprep.app",
+      "buildNumber": "1"
     },
     "android": {
       "package": "com.nclexrnprep.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
